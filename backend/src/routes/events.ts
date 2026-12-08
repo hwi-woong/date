@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
+import { withUrls } from "../lib/storage.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -59,7 +60,10 @@ router.get(
         posts: { orderBy: { createdAt: "desc" }, include: { media: { orderBy: { order: "asc" } } } },
       },
     });
-    res.json(event);
+    res.json({
+      ...event,
+      posts: await Promise.all(event.posts.map(async (p) => ({ ...p, media: await withUrls(p.media) }))),
+    });
   }),
 );
 

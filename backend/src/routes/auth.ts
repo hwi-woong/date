@@ -5,7 +5,6 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, publicUser, wrap } from "../lib/http.js";
 import { issueTokens, requireAuth, revokeRefresh, rotateRefresh } from "../lib/auth.js";
 import { kakaoAuthorizeUrl, kakaoEnabled, kakaoProfileFromCode } from "../lib/kakao.js";
-import { upload } from "../lib/upload.js";
 
 const router = Router();
 
@@ -112,7 +111,6 @@ router.get(
 router.patch(
   "/me",
   requireAuth,
-  upload.single("avatar"),
   wrap(async (req, res) => {
     const body = z
       .object({ nickname: z.string().trim().min(1).max(20).optional(), handle: handleSchema.optional() })
@@ -120,7 +118,7 @@ router.patch(
     if (body.handle) await assertHandleFree(body.handle, req.userId);
     const user = await prisma.user.update({
       where: { id: req.userId },
-      data: { ...body, ...(req.file ? { avatarUrl: `/uploads/${req.file.filename}` } : {}) },
+      data: body,
     });
     res.json(publicUser(user));
   }),

@@ -5,25 +5,67 @@
 ## 구조
 
 ```
-backend/   Express + TypeScript + Prisma(SQLite) — REST API, 파일 업로드
+backend/   Express + TypeScript + Prisma(PostgreSQL) — REST API
 frontend/  React + Vite + TypeScript — 모바일 우선 웹앱
 ```
 
-## 실행
+사진·영상은 브라우저가 서명된 URL로 저장소(Cloudflare R2, 로컬 개발 시 `backend/uploads`)에 직접 올리고, 조회도 서명된 URL로만 가능합니다.
+
+## 로컬 실행
 
 ```bash
-# 백엔드 (http://localhost:4000)
+# 0) Postgres (Docker Desktop 실행 후)
+docker compose up -d
+
+# 1) 백엔드 (http://localhost:4000)
 cd backend
 cp .env.example .env
 npm install
-npm run db:push
+npm run db:migrate
 npm run dev
 
-# 프론트엔드 (http://localhost:5173) — /api, /uploads 는 백엔드로 프록시
+# 2) 프론트엔드 (http://localhost:5173) — /api, /uploads 는 백엔드로 프록시
 cd frontend
 npm install
 npm run dev
 ```
+
+## 배포
+
+| 역할 | 서비스 |
+|---|---|
+| 프론트 | Vercel (`frontend/`) |
+| 백엔드 + DB | Railway (`backend/` + Postgres) |
+| 사진·영상 | Cloudflare R2 |
+
+### 1. Cloudflare R2
+1. Cloudflare 대시보드 → R2 → 버킷 생성 (예: `hilog-media`, 공개 접근 끔)
+2. 버킷 → 설정 → CORS 정책:
+   ```json
+   [{ "AllowedOrigins": ["https://<vercel-도메인>", "http://localhost:5173"],
+      "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
+   ```
+3. R2 → API 토큰 관리 → 토큰 생성 (권한: 객체 읽기 및 쓰기, 해당 버킷만) → Access Key ID / Secret 복사
+4. 계정 ID는 R2 개요 페이지 오른쪽에 표시
+
+### 2. Railway (백엔드)
+1. New Project → Deploy from GitHub repo → 이 레포 선택
+2. 서비스 Settings → Root Directory: `backend` (빌드/시작 명령은 `backend/railway.json`)
+3. `+ New` → Database → PostgreSQL 추가
+4. 백엔드 서비스 Variables:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
+   - `JWT_SECRET` = 랜덤 긴 문자열
+   - `CLIENT_ORIGIN` = `https://<vercel-도메인>`
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+   - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` = `https://<vercel-도메인>/auth/kakao/callback`
+5. Settings → Networking → Generate Domain → 주소 복사 (예: `https://hilog-api.up.railway.app`)
+6. 배포 시 `prisma migrate deploy`로 DB 테이블이 자동 생성됩니다. `/api/health`에서 `"storage":"r2"` 확인
+
+### 3. Vercel (프론트)
+1. Add New → Project → 이 레포 Import
+2. Root Directory: `frontend` (Framework: Vite 자동 인식)
+3. Environment Variables: `VITE_API_URL` = Railway 주소
+4. 배포 후 Vercel 도메인을 Railway `CLIENT_ORIGIN`, R2 CORS, 카카오 콘솔(사이트 도메인·Redirect URI)에 등록
 
 ## 카카오 설정 (로그인 + 장소 검색)
 
@@ -63,7 +105,8 @@ npm run dev
 | GET/PATCH | `/api/couple` | 커플 정보 / 사귄 날 수정 |
 | GET | `/api/calendar?month=YYYY-MM` | 날짜별 일정·썸네일 요약 |
 | CRUD | `/api/events` | 데이트 일정 (`?month=`) |
-| GET/POST | `/api/posts` | 게시물 목록(`?month` `?date` `?eventId` `?cursor`) / 업로드(multipart `files`) |
+| POST | `/api/uploads/presign` | 업로드용 서명 URL 발급 (`files: [{name,type,size}]`) |
+| GET/POST | `/api/posts` | 게시물 목록(`?month` `?date` `?eventId` `?cursor`) / 생성(JSON, `media: [{key,type}]`) |
 | GET/PATCH/DELETE | `/api/posts/:id` | 게시물 |
 | POST | `/api/posts/:id/like` | 좋아요 토글 |
 | GET | `/api/places/search?query=` · `/api/places/nearby?lat=&lng=` | 장소 검색 / 현재 위치 주변 장소 |
@@ -71,7 +114,6 @@ npm run dev
 
 ## 앞으로 할 것
 
-- 업로드 파일 접근 제어 (현재 `/uploads`는 파일명만 알면 열림) → S3 + 서명 URL
+- R2 수명 주기 규칙으로 게시물에 연결되지 않은 업로드 정리
 - 이미지 리사이즈/썸네일, 동영상 썸네일 생성
 - 기념일 자동 표시 (100일, 1주년 …), 알림
-- 운영 DB를 PostgreSQL로 전환

@@ -9,6 +9,3 @@ export const placeFields = {
   placeId: z.string().max(50).nullable().optional(),
 };
 
-/** multipart 폼은 빈 문자열이 오므로 undefined로 바꿔서 검증 */
-export const emptyToUndefined = (body: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(body).map(([k, v]) => [k, v === "" ? undefined : v]));

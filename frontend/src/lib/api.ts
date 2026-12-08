@@ -30,6 +30,9 @@ export type CalendarDay = {
   thumbnail: { url: string; type: string } | null;
 };
 
+/** 백엔드 주소. 개발 중에는 비워두고 vite 프록시 사용, 배포 시 VITE_API_URL 설정 */
+export const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+
 const ACCESS_KEY = "hilog.access";
 const REFRESH_KEY = "hilog.refresh";
 
@@ -72,7 +75,7 @@ function refreshTokens(): Promise<string | null> {
     const refreshToken = tokenStore.refresh();
     if (!refreshToken) return null;
     try {
-      const res = await fetch("/api/auth/refresh", {
+      const res = await fetch(`${API_BASE}/api/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
@@ -112,7 +115,7 @@ async function request<T>(method: string, path: string, body?: unknown, retried 
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(body);
   }
-  const res = await fetch(`/api${path}`, { method, headers, body: payload });
+  const res = await fetch(`${API_BASE}/api${path}`, { method, headers, body: payload });
   if (res.status === 401 && !retried && tokenStore.refresh() && (await refreshTokens()))
     return request<T>(method, path, body, true);
   if (res.status === 204) return undefined as T;

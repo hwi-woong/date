@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import fs from "node:fs";
-import { UPLOAD_DIR } from "./lib/upload.js";
+import { UPLOAD_DIR, localSig, storage } from "./lib/storage.js";
 import { errorHandler } from "./lib/http.js";
 import authRoutes from "./routes/auth.js";
 import coupleRoutes from "./routes/couple.js";
@@ -10,22 +10,39 @@ import eventRoutes from "./routes/events.js";
 import postRoutes from "./routes/posts.js";
 import calendarRoutes from "./routes/calendar.js";
 import placeRoutes from "./routes/places.js";
-
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+import uploadRoutes from "./routes/uploads.js";
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173" }));
-app.use(express.json());
-app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d" }));
+app.set("trust proxy", 1);
 
-app.get("/api/health", (_req, res) => res.json({ ok: true }));
+const origins = (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((s) => s.trim()).filter(Boolean);
+app.use(cors({ origin: origins }));
+app.use(express.json());
+
+// 로컬 저장소: 서명이 맞는 요청만 파일 제공
+if (storage.kind === "local") {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  app.use(
+    "/uploads",
+    (req, res, next) => {
+      const key = decodeURIComponent(req.path.slice(1));
+      const exp = Number(req.query.exp);
+      if (!localSig.verify(localSig.view(key, exp), req.query.sig, exp)) return res.status(403).end();
+      next();
+    },
+    express.static(UPLOAD_DIR, { maxAge: "6h", index: false }),
+  );
+}
+
+app.get("/api/health", (_req, res) => res.json({ ok: true, storage: storage.kind }));
 app.use("/api/auth", authRoutes);
 app.use("/api/couple", coupleRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/places", placeRoutes);
+app.use("/api/uploads", uploadRoutes);
 app.use(errorHandler);
 
 const port = Number(process.env.PORT ?? 4000);
-app.listen(port, () => console.log(`API ready on http://localhost:${port}`));
+app.listen(port, () => console.log(`API ready on :${port} (storage: ${storage.kind})`));

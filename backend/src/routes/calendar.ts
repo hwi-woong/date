@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
+import { storage } from "../lib/storage.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -40,8 +41,13 @@ router.get(
       // 사진을 우선 썸네일로 사용
       const m = p.media[0];
       if (m && (!d.thumbnail || (d.thumbnail.type === "video" && m.type === "image")))
-        d.thumbnail = { url: m.url, type: m.type };
+        d.thumbnail = { url: m.key, type: m.type }; // 아래에서 서명 URL로 변환
     }
+    await Promise.all(
+      Object.values(days).map(async (d) => {
+        if (d.thumbnail) d.thumbnail.url = await storage.viewUrl(d.thumbnail.url);
+      }),
+    );
     res.json({ month, days });
   }),
 );

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -100,7 +100,7 @@ model Media {
   id     String @id @default(cuid())
   postId String
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
-  url    String
+  key    String // 저장소 객체 키 (couples/<coupleId>/...)  → 응답 시 서명 URL로 변환
   type   String // image | video
   order  Int    @default(0)
 }

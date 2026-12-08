@@ -5,3 +5,4 @@ dist/
 *.db-journal
 backend/uploads/*
 !backend/uploads/.gitkeep
+*.tsbuildinfo

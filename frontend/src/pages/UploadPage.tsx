@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { api, getAccessToken, type DateEvent, type PlaceFields, type Post } from "../lib/api";
+import { api, type DateEvent, type PlaceFields, type Post } from "../lib/api";
+import { uploadMedia } from "../lib/upload";
 import { emptyPlace } from "../lib/place";
 import PlacePicker from "../components/PlacePicker";
 import { today } from "../lib/date";
@@ -43,31 +44,22 @@ export default function UploadPage() {
     e.preventDefault();
     if (files.length === 0) return setError("사진이나 동영상을 선택해주세요");
     setError("");
-    const fd = new FormData();
-    files.forEach((f) => fd.append("files", f.file));
-    fd.append("date", date);
-    if (caption) fd.append("caption", caption);
-    for (const [k, v] of Object.entries(place)) if (v != null && v !== "") fd.append(k, String(v));
-    if (eventId) fd.append("eventId", eventId);
-
-    // 업로드 진행률 표시를 위해 XHR 사용 (토큰은 미리 갱신)
     setProgress(0);
-    const token = await getAccessToken();
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/posts");
-    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
-    xhr.onload = () => {
+    try {
+      // 1) 저장소에 직접 업로드 → 2) 게시물 생성
+      const media = await uploadMedia(files.map((f) => f.file), setProgress);
+      const post = await api.post<Post>("/posts", {
+        date,
+        caption: caption || undefined,
+        eventId: eventId || undefined,
+        ...place,
+        media,
+      });
+      navigate(`/posts/${post.id}`, { replace: true });
+    } catch (err) {
+      setError((err as Error).message);
       setProgress(null);
-      const data = JSON.parse(xhr.responseText || "{}");
-      if (xhr.status >= 400) return setError(data.message ?? "업로드에 실패했습니다");
-      navigate(`/posts/${(data as Post).id}`, { replace: true });
-    };
-    xhr.onerror = () => {
-      setProgress(null);
-      setError("네트워크 오류가 발생했습니다");
-    };
-    xhr.send(fd);
+    }
   };
 
   return (

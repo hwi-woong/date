@@ -1,12 +1,10 @@
 import { Router } from "express";
-import fs from "node:fs/promises";
-import path from "node:path";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
-import { UPLOAD_DIR, mediaType, upload } from "../lib/upload.js";
-import { emptyToUndefined, placeFields } from "../lib/place.js";
+import { placeFields } from "../lib/place.js";
+import { storage, withUrls } from "../lib/storage.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -23,8 +21,9 @@ const postInclude = (userId: string) => ({
 
 type PostRow = Awaited<ReturnType<typeof prisma.post.findFirstOrThrow<{ include: ReturnType<typeof postInclude> }>>>;
 
-const toView = ({ likes, _count, ...p }: PostRow) => ({
+const toView = async ({ likes, _count, media, ...p }: PostRow) => ({
   ...p,
+  media: await withUrls(media),
   likedByMe: likes.length > 0,
   likeCount: _count.likes,
   commentCount: _count.comments,
@@ -56,26 +55,30 @@ router.get(
       include: postInclude(req.userId!),
     });
     const hasMore = posts.length > q.limit;
-    const items = posts.slice(0, q.limit).map(toView);
+    const items = await Promise.all(posts.slice(0, q.limit).map(toView));
     res.json({ items, nextCursor: hasMore ? posts[q.limit].id : null });
   }),
 );
 
-// multipart/form-data: files[], date, caption?, location?, eventId?
+// JSON: { date, caption?, eventId?, 장소 필드, media: [{ key, type }] }  (파일은 /api/uploads/presign 으로 먼저 업로드)
 router.post(
   "/",
-  upload.array("files", 10),
   wrap(async (req, res) => {
-    const files = (req.files as Express.Multer.File[]) ?? [];
-    if (files.length === 0) throw new HttpError(400, "사진이나 동영상을 1개 이상 올려주세요");
     const body = z
       .object({
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜를 선택해주세요"),
         caption: z.string().max(2200).optional(),
         eventId: z.string().optional(),
         ...placeFields,
+        media: z
+          .array(z.object({ key: z.string().max(300), type: z.enum(["image", "video"]) }))
+          .min(1, "사진이나 동영상을 1개 이상 올려주세요")
+          .max(10),
       })
-      .parse(emptyToUndefined(req.body));
+      .parse(req.body);
+    const prefix = `couples/${req.coupleId}/`;
+    if (body.media.some((m) => !m.key.startsWith(prefix) || m.key.includes("..")))
+      throw new HttpError(400, "잘못된 파일입니다");
 
     if (body.eventId) {
       const ev = await prisma.dateEvent.findFirst({ where: { id: body.eventId, coupleId: req.coupleId! } });
@@ -94,13 +97,11 @@ router.post(
         lng: body.lng ?? null,
         placeId: body.placeId ?? null,
         eventId: body.eventId || null,
-        media: {
-          create: files.map((f, i) => ({ url: `/uploads/${f.filename}`, type: mediaType(f.mimetype), order: i })),
-        },
+        media: { create: body.media.map((m, i) => ({ key: m.key, type: m.type, order: i })) },
       },
       include: postInclude(req.userId!),
     });
-    res.status(201).json(toView(post));
+    res.status(201).json(await toView(post));
   }),
 );
 
@@ -118,7 +119,7 @@ router.get(
       where: { id: String(req.params.id) },
       include: postInclude(req.userId!),
     });
-    res.json(toView(post));
+    res.json(await toView(post));
   }),
 );
 
@@ -140,7 +141,7 @@ router.patch(
       data: body,
       include: postInclude(req.userId!),
     });
-    res.json(toView(updated));
+    res.json(await toView(updated));
   }),
 );
 
@@ -151,9 +152,8 @@ router.delete(
     if (post.authorId !== req.userId) throw new HttpError(403, "작성자만 삭제할 수 있습니다");
     const media = await prisma.media.findMany({ where: { postId: post.id } });
     await prisma.post.delete({ where: { id: post.id } });
-    await Promise.all(
-      media.map((m) => fs.rm(path.join(UPLOAD_DIR, path.basename(m.url)), { force: true })),
-    );
+    // 저장소 정리 실패는 게시물 삭제를 막지 않음
+    await Promise.allSettled(media.map((m) => storage.remove(m.key)));
     res.status(204).end();
   }),
 );
