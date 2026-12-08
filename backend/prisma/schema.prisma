@@ -16,6 +16,7 @@ model User {
   avatarUrl String?
   coupleId  String?
   couple    Couple?  @relation(fields: [coupleId], references: [id])
+  activitySeenAt DateTime? // 알림을 마지막으로 확인한 시각
   createdAt DateTime @default(now())
 
   events   DateEvent[]
@@ -23,6 +24,7 @@ model User {
   comments Comment[]
   likes    Like[]
   refreshTokens RefreshToken[]
+  messages Message[]
 }
 
 // 자동 로그인용 리프레시 토큰 (해시만 저장)
@@ -43,9 +45,10 @@ model Couple {
   startDate  String?  // 사귄 날 (YYYY-MM-DD)
   createdAt  DateTime @default(now())
 
-  users  User[]
-  events DateEvent[]
-  posts  Post[]
+  users    User[]
+  events   DateEvent[]
+  posts    Post[]
+  messages Message[]
 }
 
 // 캘린더의 데이트 일정
@@ -92,6 +95,7 @@ model Post {
   media    Media[]
   comments Comment[]
   likes    Like[]
+  messages Message[]
 
   @@index([coupleId, date])
 }
@@ -123,4 +127,23 @@ model Like {
   createdAt DateTime @default(now())
 
   @@id([postId, userId])
+}
+
+// 커플 DM
+model Message {
+  id        String    @id @default(cuid())
+  coupleId  String
+  couple    Couple    @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User      @relation(fields: [senderId], references: [id])
+  text      String?
+  mediaKey  String?   // 사진·영상 (저장소 키)
+  mediaType String?   // image | video
+  postId    String?   // 게시물 공유
+  post      Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  hearted   Boolean   @default(false) // 받은 사람이 하트 반응
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([coupleId, createdAt])
 }

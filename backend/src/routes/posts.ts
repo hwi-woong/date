@@ -5,6 +5,7 @@ import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
 import { storage, withUrls } from "../lib/storage.js";
+import { publish } from "../lib/realtime.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -101,6 +102,7 @@ router.post(
       },
       include: postInclude(req.userId!),
     });
+    publish(req.coupleId!, "activity", { type: "post", actorId: req.userId });
     res.status(201).json(await toView(post));
   }),
 );
@@ -167,6 +169,7 @@ router.post(
     const existing = await prisma.like.findUnique({ where: key });
     if (existing) await prisma.like.delete({ where: key });
     else await prisma.like.create({ data: { postId: String(req.params.id), userId: req.userId! } });
+    if (!existing) publish(req.coupleId!, "activity", { type: "like", actorId: req.userId });
     const likeCount = await prisma.like.count({ where: { postId: String(req.params.id) } });
     res.json({ likedByMe: !existing, likeCount });
   }),
@@ -195,6 +198,7 @@ router.post(
       data: { postId: String(req.params.id), authorId: req.userId!, content },
       include: { author },
     });
+    publish(req.coupleId!, "activity", { type: "comment", actorId: req.userId });
     res.status(201).json(comment);
   }),
 );

@@ -212,3 +212,67 @@ textarea { resize: vertical; }
 .place-name { font-weight: 600; font-size: 14px; }
 .place-link { color: inherit; }
 .place-link:hover { text-decoration: underline; }
+
+/* Top bar */
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+}
+.topbar-logo { display: flex; }
+.top-btn { position: relative; color: var(--text); display: flex; padding: 4px; }
+.badge {
+  position: absolute; top: -2px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: #ff3040; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff;
+}
+.icon-btn.plane { display: inline-flex; align-items: center; }
+
+/* DM */
+.dm { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; background: #fff; }
+.dm-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.dm-head-text { display: flex; flex-direction: column; line-height: 1.2; }
+.dm-list { flex: 1; overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 2px; }
+.dm-divider { text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 8px; }
+.dm-row { display: flex; align-items: flex-end; gap: 6px; margin: 1px 0; }
+.dm-row.mine { justify-content: flex-end; }
+.dm-avatar { width: 28px; flex: none; }
+.bubble-wrap { position: relative; max-width: 72%; cursor: default; user-select: none; }
+.bubble-wrap.has-heart { margin-bottom: 14px; }
+.bubble {
+  padding: 9px 14px; border-radius: 20px; background: #efefef; font-size: 15px; line-height: 1.35;
+  white-space: pre-wrap; word-break: break-word;
+}
+.bubble.mine { background: var(--grad); color: #fff; }
+.bubble.pending { opacity: 0.7; }
+.bubble-media { display: block; max-width: 220px; max-height: 320px; border-radius: 18px; object-fit: cover; background: #000; }
+.bubble-post { display: flex; flex-direction: column; width: 200px; border-radius: 18px; overflow: hidden; background: #efefef; color: var(--text); }
+.bubble-post img, .bubble-post video { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.bubble-post-text { padding: 8px 12px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bubble-heart {
+  position: absolute; bottom: -14px; font-size: 13px; background: #fff; border-radius: 999px; padding: 1px 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.dm-row.theirs .bubble-heart { left: 8px; }
+.dm-row.mine .bubble-heart { right: 8px; }
+.dm-seen { text-align: right; font-size: 11px; color: var(--muted); margin: 2px 6px 0; }
+.dm-actions { display: flex; justify-content: flex-end; padding: 0 4px; }
+.dm-composer {
+  display: flex; align-items: center; gap: 8px; margin: 8px 12px calc(10px + env(safe-area-inset-bottom));
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 4px;
+}
+.dm-composer input[type="text"], .dm-composer input:not([type]) { border: none; padding: 8px 4px; }
+.dm-composer input:focus { outline: none; }
+.dm-photo { flex: none; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--grad); cursor: pointer; font-size: 16px; }
+.dm-error { text-align: center; margin: 0 12px 8px; }
+
+.tab-icon.svg { position: relative; filter: none; opacity: 1; display: flex; height: 26px; align-items: center; color: var(--muted); }
+.tab.active .tab-icon.svg { color: var(--pink); }
+.tab-icon.svg .badge { top: -4px; right: -12px; }
+
+/* Activity */
+.activity-section { display: flex; flex-direction: column; gap: 4px; }
+.activity-section h4 { margin: 4px 0; }
+.activity-item { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: 12px; color: var(--text); }
+.activity-item.new { background: var(--pink-soft); }
+.activity-text { flex: 1; margin: 0; font-size: 14px; line-height: 1.4; }
+.activity-thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: var(--bg); }
+.activity-thumb .thumb { width: 100%; height: 100%; object-fit: cover; }

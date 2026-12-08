@@ -92,6 +92,8 @@ npm run dev
 - 추억 게시물: 사진/동영상 최대 10개, 캡션·장소·일정 연결, 업로드 진행률
 - 피드(무한 스크롤), 좋아요, 댓글, 프로필 그리드
 - 프로필에 인스타그램 링크, 게시물을 휴대폰 공유 시트로 인스타 등에 공유
+- DM (하단 탭): 연인과 실시간 대화, 사진·영상 보내기, 게시물 공유, 읽음 표시, 더블탭 하트, 보내기 취소
+- 알림 (상단 하트): 연인의 좋아요·댓글·새 추억·새 일정, 새 알림 개수 실시간 표시
 
 ## API 요약
 
@@ -109,10 +111,17 @@ npm run dev
 | GET/POST | `/api/posts` | 게시물 목록(`?month` `?date` `?eventId` `?cursor`) / 생성(JSON, `media: [{key,type}]`) |
 | GET/PATCH/DELETE | `/api/posts/:id` | 게시물 |
 | POST | `/api/posts/:id/like` | 좋아요 토글 |
+| GET/POST | `/api/messages` | DM 목록(`?before=`) / 보내기(`text`·`media`·`postId`) |
+| GET | `/api/messages/stream` | 실시간 이벤트 (SSE: message·read·heart·unsend·activity) |
+| POST/DELETE | `/api/messages/read` · `/:id/heart` · `/:id` | 읽음 / 하트 / 보내기 취소 |
+| GET/POST | `/api/activity` · `/api/activity/seen` | 알림 목록 / 확인 처리 |
 | GET | `/api/places/search?query=` · `/api/places/nearby?lat=&lng=` | 장소 검색 / 현재 위치 주변 장소 |
 | GET/POST/DELETE | `/api/posts/:id/comments` | 댓글 |
 
 ## 앞으로 할 것
+
+- 백엔드를 여러 대로 늘릴 때 실시간 이벤트를 Redis 또는 Postgres LISTEN/NOTIFY로 전환 (지금은 서버 한 대 메모리)
+- 앱을 닫아도 받는 푸시 알림 (웹 푸시)
 
 - R2 수명 주기 규칙으로 게시물에 연결되지 않은 업로드 정리
 - 이미지 리사이즈/썸네일, 동영상 썸네일 생성

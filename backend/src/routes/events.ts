@@ -5,6 +5,7 @@ import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
 import { withUrls } from "../lib/storage.js";
+import { publish } from "../lib/realtime.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -40,6 +41,7 @@ router.post(
     const event = await prisma.dateEvent.create({
       data: { ...body, coupleId: req.coupleId!, createdById: req.userId! },
     });
+    publish(req.coupleId!, "activity", { type: "event", actorId: req.userId });
     res.status(201).json(event);
   }),
 );

@@ -130,3 +130,14 @@ export const api = {
   patch: <T>(p: string, b?: unknown) => request<T>("PATCH", p, b),
   del: <T = void>(p: string) => request<T>("DELETE", p),
 };
+
+export type Message = {
+  id: string;
+  senderId: string;
+  text: string | null;
+  media: { url: string; type: "image" | "video" } | null;
+  post: { id: string; caption: string | null; date: string; thumb: { url: string; type: string } | null } | null;
+  hearted: boolean;
+  readAt: string | null;
+  createdAt: string;
+};

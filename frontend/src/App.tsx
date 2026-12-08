@@ -12,13 +12,18 @@ import FeedPage from "./pages/FeedPage";
 import UploadPage from "./pages/UploadPage";
 import PostPage from "./pages/PostPage";
 import ProfilePage from "./pages/ProfilePage";
+import DmPage from "./pages/DmPage";
+import ActivityPage from "./pages/ActivityPage";
+import { RealtimeProvider } from "./lib/realtime";
 
 export default function App() {
   const [splash, setSplash] = useState(true);
   const hideSplash = useCallback(() => setSplash(false), []);
   return (
     <>
-      <AppRoutes />
+      <RealtimeProvider>
+        <AppRoutes />
+      </RealtimeProvider>
       {splash && <Splash onDone={hideSplash} />}
     </>
   );
@@ -56,7 +61,9 @@ function AppRoutes() {
         <Route path="/upload" element={<UploadPage />} />
         <Route path="/posts/:id" element={<PostPage />} />
         <Route path="/me" element={<ProfilePage />} />
+        <Route path="/activity" element={<ActivityPage />} />
       </Route>
+      <Route path="/dm" element={<DmPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

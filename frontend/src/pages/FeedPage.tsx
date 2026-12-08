@@ -30,7 +30,6 @@ export default function FeedPage() {
 
   return (
     <div className="page feed">
-      <h2 className="page-title">우리의 추억</h2>
       {done && posts.length === 0 && (
         <div className="empty-state">
           <p>아직 올린 추억이 없어요</p>

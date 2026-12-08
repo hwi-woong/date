@@ -11,6 +11,8 @@ import postRoutes from "./routes/posts.js";
 import calendarRoutes from "./routes/calendar.js";
 import placeRoutes from "./routes/places.js";
 import uploadRoutes from "./routes/uploads.js";
+import messageRoutes from "./routes/messages.js";
+import activityRoutes from "./routes/activity.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -42,6 +44,8 @@ app.use("/api/posts", postRoutes);
 app.use("/api/calendar", calendarRoutes);
 app.use("/api/places", placeRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/messages", messageRoutes);
+app.use("/api/activity", activityRoutes);
 app.use(errorHandler);
 
 const port = Number(process.env.PORT ?? 4000);

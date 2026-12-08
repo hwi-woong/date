@@ -5,6 +5,7 @@ import { formatKo, timeAgo } from "../lib/date";
 import MediaCarousel from "./MediaView";
 import Avatar from "./Avatar";
 import PlaceLink from "./PlaceLink";
+import { PaperPlane } from "./Icons";
 
 export default function PostCard({ post, onChange }: { post: Post; onChange?: (p: Post) => void }) {
   const [p, setP] = useState(post);
@@ -16,6 +17,13 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
     const next = { ...optimistic, ...r };
     setP(next);
     onChange?.(next);
+  };
+
+  const [sentToDm, setSentToDm] = useState(false);
+  const sendToDm = async () => {
+    await api.post("/messages", { postId: p.id });
+    setSentToDm(true);
+    setTimeout(() => setSentToDm(false), 2000);
   };
 
   /** 휴대폰 공유 시트로 사진·영상 보내기 (인스타그램 스토리/피드 등) */
@@ -57,6 +65,10 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
         <Link to={`/posts/${p.id}`} className="icon-btn" aria-label="댓글">
           💬
         </Link>
+        <button className="icon-btn plane" onClick={sendToDm} aria-label="연인에게 DM으로 보내기">
+          <PaperPlane size={22} />
+        </button>
+        {sentToDm && <span className="small muted">DM으로 보냈어요</span>}
         <button className="icon-btn" onClick={share} aria-label="인스타그램 등으로 공유">
           📤
         </button>
