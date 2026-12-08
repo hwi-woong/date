@@ -1,0 +1,14 @@
+# 로컬 개발용 Postgres:  docker compose up -d
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hilog
+      POSTGRES_PASSWORD: hilog
+      POSTGRES_DB: hilog
+    ports:
+      - "5432:5432"
+    volumes:
+      - hilog-db:/var/lib/postgresql/data
+volumes:
+  hilog-db:

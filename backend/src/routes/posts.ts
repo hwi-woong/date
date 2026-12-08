@@ -1,0 +1,232 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { HttpError, wrap } from "../lib/http.js";
+import { requireAuth, requireCouple } from "../lib/auth.js";
+import { placeFields } from "../lib/place.js";
+import { storage, withUrls } from "../lib/storage.js";
+import { publish } from "../lib/realtime.js";
+import { notifyLater } from "../lib/push.js";
+
+const router = Router();
+router.use(requireAuth, requireCouple);
+
+const author = { select: { id: true, nickname: true, avatarUrl: true } };
+
+const postInclude = (userId: string) => ({
+  author,
+  media: { orderBy: { order: "asc" as const } },
+  event: { select: { id: true, title: true } },
+  likes: { where: { userId }, select: { userId: true } },
+  _count: { select: { likes: true, comments: true } },
+});
+
+type PostRow = Awaited<ReturnType<typeof prisma.post.findFirstOrThrow<{ include: ReturnType<typeof postInclude> }>>>;
+
+const toView = async ({ likes, _count, media, ...p }: PostRow) => ({
+  ...p,
+  media: await withUrls(media),
+  likedByMe: likes.length > 0,
+  likeCount: _count.likes,
+  commentCount: _count.comments,
+});
+
+// GET /api/posts?month=2026-12 | ?date=2026-12-08 | ?eventId=... | ?cursor=...
+router.get(
+  "/",
+  wrap(async (req, res) => {
+    const q = z
+      .object({
+        month: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        eventId: z.string().optional(),
+        cursor: z.string().optional(),
+        limit: z.coerce.number().int().min(1).max(50).default(12),
+      })
+      .parse(req.query);
+
+    const posts = await prisma.post.findMany({
+      where: {
+        coupleId: req.coupleId!,
+        ...(q.date ? { date: q.date } : q.month ? { date: { startsWith: q.month } } : {}),
+        ...(q.eventId ? { eventId: q.eventId } : {}),
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+      take: q.limit + 1,
+      ...(q.cursor ? { cursor: { id: q.cursor }, skip: 0 } : {}),
+      include: postInclude(req.userId!),
+    });
+    const hasMore = posts.length > q.limit;
+    const items = await Promise.all(posts.slice(0, q.limit).map(toView));
+    res.json({ items, nextCursor: hasMore ? posts[q.limit].id : null });
+  }),
+);
+
+// JSON: { date, caption?, eventId?, 장소 필드, media: [{ key, type }] }  (파일은 /api/uploads/presign 으로 먼저 업로드)
+router.post(
+  "/",
+  wrap(async (req, res) => {
+    const body = z
+      .object({
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜를 선택해주세요"),
+        caption: z.string().max(2200).optional(),
+        eventId: z.string().optional(),
+        ...placeFields,
+        media: z
+          .array(z.object({ key: z.string().max(300), type: z.enum(["image", "video"]) }))
+          .min(1, "사진이나 동영상을 1개 이상 올려주세요")
+          .max(10),
+      })
+      .parse(req.body);
+    const prefix = `couples/${req.coupleId}/`;
+    if (body.media.some((m) => !m.key.startsWith(prefix) || m.key.includes("..")))
+      throw new HttpError(400, "잘못된 파일입니다");
+
+    if (body.eventId) {
+      const ev = await prisma.dateEvent.findFirst({ where: { id: body.eventId, coupleId: req.coupleId! } });
+      if (!ev) throw new HttpError(404, "연결할 일정을 찾을 수 없습니다");
+    }
+
+    const post = await prisma.post.create({
+      data: {
+        coupleId: req.coupleId!,
+        authorId: req.userId!,
+        date: body.date,
+        caption: body.caption || null,
+        location: body.location || null,
+        address: body.address ?? null,
+        lat: body.lat ?? null,
+        lng: body.lng ?? null,
+        placeId: body.placeId ?? null,
+        eventId: body.eventId || null,
+        media: { create: body.media.map((m, i) => ({ key: m.key, type: m.type, order: i })) },
+      },
+      include: postInclude(req.userId!),
+    });
+    publish(req.coupleId!, "activity", { type: "post", actorId: req.userId });
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: "hilog",
+      body: `${name}님이 새 추억을 올렸어요${post.caption ? `: ${post.caption.slice(0, 60)}` : ""}`,
+      url: `/posts/${post.id}`,
+    }));
+    res.status(201).json(await toView(post));
+  }),
+);
+
+async function findOwned(id: string, coupleId: string) {
+  const post = await prisma.post.findFirst({ where: { id, coupleId } });
+  if (!post) throw new HttpError(404, "게시물을 찾을 수 없습니다");
+  return post;
+}
+
+router.get(
+  "/:id",
+  wrap(async (req, res) => {
+    await findOwned(String(req.params.id), req.coupleId!);
+    const post = await prisma.post.findUniqueOrThrow({
+      where: { id: String(req.params.id) },
+      include: postInclude(req.userId!),
+    });
+    res.json(await toView(post));
+  }),
+);
+
+router.patch(
+  "/:id",
+  wrap(async (req, res) => {
+    const post = await findOwned(String(req.params.id), req.coupleId!);
+    if (post.authorId !== req.userId) throw new HttpError(403, "작성자만 수정할 수 있습니다");
+    const body = z
+      .object({
+        caption: z.string().max(2200).nullable().optional(),
+        ...placeFields,
+        date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+        eventId: z.string().nullable().optional(),
+      })
+      .parse(req.body);
+    const updated = await prisma.post.update({
+      where: { id: post.id },
+      data: body,
+      include: postInclude(req.userId!),
+    });
+    res.json(await toView(updated));
+  }),
+);
+
+router.delete(
+  "/:id",
+  wrap(async (req, res) => {
+    const post = await findOwned(String(req.params.id), req.coupleId!);
+    if (post.authorId !== req.userId) throw new HttpError(403, "작성자만 삭제할 수 있습니다");
+    const media = await prisma.media.findMany({ where: { postId: post.id } });
+    await prisma.post.delete({ where: { id: post.id } });
+    // 저장소 정리 실패는 게시물 삭제를 막지 않음
+    await Promise.allSettled(media.map((m) => storage.remove(m.key)));
+    res.status(204).end();
+  }),
+);
+
+// 좋아요 토글
+router.post(
+  "/:id/like",
+  wrap(async (req, res) => {
+    await findOwned(String(req.params.id), req.coupleId!);
+    const key = { postId_userId: { postId: String(req.params.id), userId: req.userId! } };
+    const existing = await prisma.like.findUnique({ where: key });
+    if (existing) await prisma.like.delete({ where: key });
+    else await prisma.like.create({ data: { postId: String(req.params.id), userId: req.userId! } });
+    if (!existing) {
+      publish(req.coupleId!, "activity", { type: "like", actorId: req.userId });
+      notifyLater(req.coupleId!, req.userId!, (name) => ({
+        title: "hilog", body: `${name}님이 회원님의 추억을 좋아합니다 ❤️`, url: `/posts/${String(req.params.id)}`,
+      }));
+    }
+    const likeCount = await prisma.like.count({ where: { postId: String(req.params.id) } });
+    res.json({ likedByMe: !existing, likeCount });
+  }),
+);
+
+router.get(
+  "/:id/comments",
+  wrap(async (req, res) => {
+    await findOwned(String(req.params.id), req.coupleId!);
+    res.json(
+      await prisma.comment.findMany({
+        where: { postId: String(req.params.id) },
+        orderBy: { createdAt: "asc" },
+        include: { author },
+      }),
+    );
+  }),
+);
+
+router.post(
+  "/:id/comments",
+  wrap(async (req, res) => {
+    await findOwned(String(req.params.id), req.coupleId!);
+    const { content } = z.object({ content: z.string().min(1).max(1000) }).parse(req.body);
+    const comment = await prisma.comment.create({
+      data: { postId: String(req.params.id), authorId: req.userId!, content },
+      include: { author },
+    });
+    publish(req.coupleId!, "activity", { type: "comment", actorId: req.userId });
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: "hilog", body: `${name}님의 댓글: ${content.slice(0, 80)}`, url: `/posts/${String(req.params.id)}`,
+    }));
+    res.status(201).json(comment);
+  }),
+);
+
+router.delete(
+  "/:id/comments/:commentId",
+  wrap(async (req, res) => {
+    await findOwned(String(req.params.id), req.coupleId!);
+    const c = await prisma.comment.findFirst({ where: { id: String(req.params.commentId), postId: String(req.params.id) } });
+    if (!c) throw new HttpError(404, "댓글을 찾을 수 없습니다");
+    if (c.authorId !== req.userId) throw new HttpError(403, "작성자만 삭제할 수 있습니다");
+    await prisma.comment.delete({ where: { id: c.id } });
+    res.status(204).end();
+  }),
+);
+
+export default router;

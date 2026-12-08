@@ -1,0 +1,127 @@
+import { Router } from "express";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { HttpError, publicUser, wrap } from "../lib/http.js";
+import { issueTokens, requireAuth, revokeRefresh, rotateRefresh } from "../lib/auth.js";
+import { kakaoAuthorizeUrl, kakaoEnabled, kakaoProfileFromCode } from "../lib/kakao.js";
+
+const router = Router();
+
+/** 인스타그램 아이디 규칙: 영문 소문자·숫자·마침표·밑줄, 1~30자. 앞의 @는 제거 */
+export const handleSchema = z
+  .string()
+  .trim()
+  .transform((s) => s.replace(/^@/, "").toLowerCase())
+  .pipe(z.string().regex(/^[a-z0-9._]{1,30}$/, "아이디는 영문·숫자·마침표·밑줄 30자 이내로 입력해주세요"));
+
+async function authResponse(userId: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  return { ...(await issueTokens(userId)), user: publicUser(user) };
+}
+
+async function assertHandleFree(handle: string, exceptUserId?: string) {
+  const taken = await prisma.user.findUnique({ where: { handle } });
+  if (taken && taken.id !== exceptUserId) throw new HttpError(409, "이미 사용 중인 아이디입니다");
+}
+
+router.post(
+  "/signup",
+  wrap(async (req, res) => {
+    const body = z
+      .object({
+        handle: handleSchema,
+        password: z.string().min(6, "비밀번호는 6자 이상이어야 합니다"),
+        nickname: z.string().trim().min(1, "닉네임을 입력해주세요").max(20),
+      })
+      .parse(req.body);
+    await assertHandleFree(body.handle);
+    const user = await prisma.user.create({
+      data: { ...body, password: await bcrypt.hash(body.password, 10) },
+    });
+    res.status(201).json(await authResponse(user.id));
+  }),
+);
+
+router.post(
+  "/login",
+  wrap(async (req, res) => {
+    const body = z.object({ handle: z.string(), password: z.string() }).parse(req.body);
+    const handle = body.handle.trim().replace(/^@/, "").toLowerCase();
+    const user = await prisma.user.findUnique({ where: { handle } });
+    if (user && !user.password) throw new HttpError(400, "카카오로 가입한 계정입니다. 카카오 로그인을 이용해주세요");
+    if (!user || !(await bcrypt.compare(body.password, user.password!)))
+      throw new HttpError(401, "아이디 또는 비밀번호가 올바르지 않습니다");
+    res.json(await authResponse(user.id));
+  }),
+);
+
+// 자동 로그인: 리프레시 토큰으로 새 토큰 쌍 발급
+router.post(
+  "/refresh",
+  wrap(async (req, res) => {
+    const { refreshToken } = z.object({ refreshToken: z.string().min(1) }).parse(req.body);
+    const { accessToken, refreshToken: next } = await rotateRefresh(refreshToken);
+    res.json({ accessToken, refreshToken: next });
+  }),
+);
+
+router.post(
+  "/logout",
+  wrap(async (req, res) => {
+    const { refreshToken } = z.object({ refreshToken: z.string().optional() }).parse(req.body ?? {});
+    if (refreshToken) await revokeRefresh(refreshToken);
+    res.status(204).end();
+  }),
+);
+
+// 카카오 로그인 1단계: 인가 URL
+router.get("/kakao/url", (req, res) => {
+  if (!kakaoEnabled()) return res.status(503).json({ message: "카카오 로그인이 아직 설정되지 않았어요" });
+  const state = String(req.query.state ?? "");
+  res.json({ url: kakaoAuthorizeUrl(state) });
+});
+
+// 카카오 로그인 2단계: 인가 코드로 로그인/가입
+router.post(
+  "/kakao",
+  wrap(async (req, res) => {
+    if (!kakaoEnabled()) throw new HttpError(503, "카카오 로그인이 아직 설정되지 않았어요");
+    const { code } = z.object({ code: z.string().min(1) }).parse(req.body);
+    const profile = await kakaoProfileFromCode(code);
+    const user =
+      (await prisma.user.findUnique({ where: { kakaoId: profile.id } })) ??
+      (await prisma.user.create({
+        // 아이디(handle)는 가입 직후 화면에서 설정
+        data: { kakaoId: profile.id, nickname: profile.nickname ?? "hilog 사용자", avatarUrl: profile.avatarUrl },
+      }));
+    res.json(await authResponse(user.id));
+  }),
+);
+
+router.get(
+  "/me",
+  requireAuth,
+  wrap(async (req, res) => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    res.json(publicUser(user));
+  }),
+);
+
+router.patch(
+  "/me",
+  requireAuth,
+  wrap(async (req, res) => {
+    const body = z
+      .object({ nickname: z.string().trim().min(1).max(20).optional(), handle: handleSchema.optional() })
+      .parse(req.body);
+    if (body.handle) await assertHandleFree(body.handle, req.userId);
+    const user = await prisma.user.update({
+      where: { id: req.userId },
+      data: body,
+    });
+    res.json(publicUser(user));
+  }),
+);
+
+export default router;
