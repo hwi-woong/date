@@ -25,6 +25,20 @@ model User {
   likes    Like[]
   refreshTokens RefreshToken[]
   messages Message[]
+  pushSubscriptions PushSubscription[]
+}
+
+// 휴대폰 푸시 알림 구독 (기기별)
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 // 자동 로그인용 리프레시 토큰 (해시만 저장)

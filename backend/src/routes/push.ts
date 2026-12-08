@@ -1,0 +1,41 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/prisma.js";
+import { HttpError, wrap } from "../lib/http.js";
+import { requireAuth } from "../lib/auth.js";
+import { pushEnabled, vapidPublicKey } from "../lib/push.js";
+
+const router = Router();
+router.use(requireAuth);
+
+router.get("/key", (_req, res) => res.json({ enabled: pushEnabled, publicKey: vapidPublicKey || null }));
+
+const subSchema = z.object({
+  endpoint: z.string().url().max(1000),
+  keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
+});
+
+router.post(
+  "/subscribe",
+  wrap(async (req, res) => {
+    if (!pushEnabled) throw new HttpError(503, "알림 기능이 아직 설정되지 않았어요");
+    const s = subSchema.parse(req.body);
+    await prisma.pushSubscription.upsert({
+      where: { endpoint: s.endpoint },
+      update: { userId: req.userId!, p256dh: s.keys.p256dh, auth: s.keys.auth },
+      create: { userId: req.userId!, endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth },
+    });
+    res.status(201).json({ ok: true });
+  }),
+);
+
+router.post(
+  "/unsubscribe",
+  wrap(async (req, res) => {
+    const { endpoint } = z.object({ endpoint: z.string() }).parse(req.body);
+    await prisma.pushSubscription.deleteMany({ where: { endpoint, userId: req.userId! } });
+    res.status(204).end();
+  }),
+);
+
+export default router;

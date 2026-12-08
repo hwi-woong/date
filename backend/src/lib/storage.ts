@@ -10,7 +10,7 @@ import path from "node:path";
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-export const UPLOAD_DIR = path.resolve("uploads");
+export const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || "uploads");
 const SECRET = process.env.JWT_SECRET ?? "dev-secret";
 
 /** 조회 URL은 6시간 단위로 고정해 브라우저 캐시가 먹도록 (유효 6~12시간) */

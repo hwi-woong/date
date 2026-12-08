@@ -36,9 +36,11 @@ npm run dev
 |---|---|
 | 프론트 | Vercel (`frontend/`) |
 | 백엔드 + DB | Railway (`backend/` + Postgres) |
-| 사진·영상 | Cloudflare R2 |
+| 사진·영상 | Railway 볼륨 (기본) 또는 Cloudflare R2 |
 
-### 1. Cloudflare R2
+사진·영상은 기본으로 Railway 볼륨에 저장합니다. 나중에 용량이 커지면 R2 환경 변수만 넣으면 R2로 전환됩니다 (기존 파일은 옮겨야 함).
+
+### 1. (선택) Cloudflare R2
 1. Cloudflare 대시보드 → R2 → 버킷 생성 (예: `hilog-media`, 공개 접근 끔)
 2. 버킷 → 설정 → CORS 정책:
    ```json
@@ -52,20 +54,24 @@ npm run dev
 1. New Project → Deploy from GitHub repo → 이 레포 선택
 2. 서비스 Settings → Root Directory: `backend` (빌드/시작 명령은 `backend/railway.json`)
 3. `+ New` → Database → PostgreSQL 추가
-4. 백엔드 서비스 Variables:
+4. 백엔드 서비스 → Settings → Volumes → 볼륨 추가, 마운트 경로 `/data`
+5. 백엔드 서비스 Variables:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `JWT_SECRET` = 랜덤 긴 문자열
    - `CLIENT_ORIGIN` = `https://<vercel-도메인>`
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+   - `PUBLIC_API_URL` = Railway 도메인 (볼륨 저장 시 사진 주소에 사용)
+   - `UPLOAD_DIR` = `/data/uploads` (볼륨 경로)
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` = 휴대폰 알림용 키. `cd backend && npx web-push generate-vapid-keys`로 만들기
+   - (R2 사용 시) `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
    - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` = `https://<vercel-도메인>/auth/kakao/callback`
-5. Settings → Networking → Generate Domain → 주소 복사 (예: `https://hilog-api.up.railway.app`)
-6. 배포 시 `prisma migrate deploy`로 DB 테이블이 자동 생성됩니다. `/api/health`에서 `"storage":"r2"` 확인
+6. Settings → Networking → Generate Domain → 주소 복사 (예: `https://hilog-api.up.railway.app`)
+7. 배포 시 `prisma migrate deploy`로 DB 테이블이 자동 생성됩니다. `/api/health`에서 저장소 종류 확인
 
 ### 3. Vercel (프론트)
 1. Add New → Project → 이 레포 Import
 2. Root Directory: `frontend` (Framework: Vite 자동 인식)
 3. Environment Variables: `VITE_API_URL` = Railway 주소
-4. 배포 후 Vercel 도메인을 Railway `CLIENT_ORIGIN`, R2 CORS, 카카오 콘솔(사이트 도메인·Redirect URI)에 등록
+4. 배포 후 Vercel 도메인을 Railway `CLIENT_ORIGIN`, (R2 사용 시) R2 CORS, 카카오 콘솔(사이트 도메인·Redirect URI)에 등록
 
 ## 카카오 설정 (로그인 + 장소 검색)
 
@@ -94,6 +100,10 @@ npm run dev
 - 프로필에 인스타그램 링크, 게시물을 휴대폰 공유 시트로 인스타 등에 공유
 - DM (하단 탭): 연인과 실시간 대화, 사진·영상 보내기, 게시물 공유, 읽음 표시, 더블탭 하트, 보내기 취소
 - 알림 (상단 하트): 연인의 좋아요·댓글·새 추억·새 일정, 새 알림 개수 실시간 표시
+- 휴대폰 알림 (웹 푸시): 앱을 닫아도 DM·좋아요·댓글·새 추억·새 일정 알림. 우리 탭 → '휴대폰 알림' 켜기
+  - 안드로이드: 크롬에서 바로 켜기 가능
+  - 아이폰(iOS 16.4+): Safari 공유 → '홈 화면에 추가' 후, 홈 화면의 hilog에서 켜기
+- 홈 화면에 앱처럼 설치 (PWA)
 
 ## API 요약
 
@@ -121,8 +131,6 @@ npm run dev
 ## 앞으로 할 것
 
 - 백엔드를 여러 대로 늘릴 때 실시간 이벤트를 Redis 또는 Postgres LISTEN/NOTIFY로 전환 (지금은 서버 한 대 메모리)
-- 앱을 닫아도 받는 푸시 알림 (웹 푸시)
-
 - R2 수명 주기 규칙으로 게시물에 연결되지 않은 업로드 정리
 - 이미지 리사이즈/썸네일, 동영상 썸네일 생성
 - 기념일 자동 표시 (100일, 1주년 …), 알림

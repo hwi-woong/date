@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { dDay } from "../lib/date";
 import Avatar from "../components/Avatar";
 import { Thumb } from "../components/MediaView";
+import PushToggle from "../components/PushToggle";
 
 export default function ProfilePage() {
   const { logout } = useAuth();
@@ -71,6 +72,8 @@ export default function ProfilePage() {
           <span className="muted small">{copied ? "복사됨!" : "탭해서 복사"}</span>
         </section>
       )}
+
+      <PushToggle />
 
       <div className="grid3">
         {posts.map((p) => (

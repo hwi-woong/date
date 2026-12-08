@@ -6,6 +6,7 @@ import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
 import { storage, withUrls } from "../lib/storage.js";
 import { publish } from "../lib/realtime.js";
+import { notifyLater } from "../lib/push.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -103,6 +104,11 @@ router.post(
       include: postInclude(req.userId!),
     });
     publish(req.coupleId!, "activity", { type: "post", actorId: req.userId });
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: "hilog",
+      body: `${name}님이 새 추억을 올렸어요${post.caption ? `: ${post.caption.slice(0, 60)}` : ""}`,
+      url: `/posts/${post.id}`,
+    }));
     res.status(201).json(await toView(post));
   }),
 );
@@ -169,7 +175,12 @@ router.post(
     const existing = await prisma.like.findUnique({ where: key });
     if (existing) await prisma.like.delete({ where: key });
     else await prisma.like.create({ data: { postId: String(req.params.id), userId: req.userId! } });
-    if (!existing) publish(req.coupleId!, "activity", { type: "like", actorId: req.userId });
+    if (!existing) {
+      publish(req.coupleId!, "activity", { type: "like", actorId: req.userId });
+      notifyLater(req.coupleId!, req.userId!, (name) => ({
+        title: "hilog", body: `${name}님이 회원님의 추억을 좋아합니다 ❤️`, url: `/posts/${String(req.params.id)}`,
+      }));
+    }
     const likeCount = await prisma.like.count({ where: { postId: String(req.params.id) } });
     res.json({ likedByMe: !existing, likeCount });
   }),
@@ -199,6 +210,9 @@ router.post(
       include: { author },
     });
     publish(req.coupleId!, "activity", { type: "comment", actorId: req.userId });
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: "hilog", body: `${name}님의 댓글: ${content.slice(0, 80)}`, url: `/posts/${String(req.params.id)}`,
+    }));
     res.status(201).json(comment);
   }),
 );

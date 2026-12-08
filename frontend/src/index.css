@@ -276,3 +276,19 @@ textarea { resize: vertical; }
 .activity-text { flex: 1; margin: 0; font-size: 14px; line-height: 1.4; }
 .activity-thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: var(--bg); }
 .activity-thumb .thumb { width: 100%; height: 100%; object-fit: cover; }
+
+/* Push toggle */
+.push-card { display: flex; flex-direction: column; gap: 6px; }
+.push-card p { margin: 2px 0 0; }
+.push-hint { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.switch {
+  position: relative; width: 48px; height: 28px; border-radius: 999px; border: none; cursor: pointer;
+  background: #d9d9d9; transition: background 0.2s; flex: none;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s;
+}
+.switch.on { background: var(--grad); }
+.switch.on::after { transform: translateX(20px); }
+.switch:disabled { opacity: 0.6; }

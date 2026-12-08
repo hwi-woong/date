@@ -5,6 +5,7 @@ import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { storage } from "../lib/storage.js";
 import { publish, subscribe } from "../lib/realtime.js";
+import { notifyLater } from "../lib/push.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -99,6 +100,12 @@ router.post(
     });
     const view = await toView(row);
     publish(req.coupleId!, "message", view);
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: name,
+      body: body.text ?? (body.media ? (body.media.type === "video" ? "동영상을 보냈어요" : "사진을 보냈어요") : "추억을 공유했어요"),
+      url: "/dm",
+      tag: "dm",
+    }));
     res.status(201).json(view);
   }),
 );

@@ -31,6 +31,12 @@ export function subscribe(coupleId: string, userId: string, res: Response) {
   });
 }
 
+/** 지금 앱을 열어 둔(실시간 연결 중인) 사용자인지 */
+export function isOnline(coupleId: string, userId: string) {
+  for (const c of rooms.get(coupleId) ?? []) if (c.userId === userId) return true;
+  return false;
+}
+
 export function publish(coupleId: string, event: string, data: unknown) {
   const room = rooms.get(coupleId);
   if (!room) return;

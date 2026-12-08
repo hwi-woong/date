@@ -6,6 +6,7 @@ import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
 import { withUrls } from "../lib/storage.js";
 import { publish } from "../lib/realtime.js";
+import { notifyLater } from "../lib/push.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -42,6 +43,9 @@ router.post(
       data: { ...body, coupleId: req.coupleId!, createdById: req.userId! },
     });
     publish(req.coupleId!, "activity", { type: "event", actorId: req.userId });
+    notifyLater(req.coupleId!, req.userId!, (name) => ({
+      title: "hilog", body: `${name}님이 ${event.date} '${event.title}' 일정을 추가했어요 📅`, url: "/",
+    }));
     res.status(201).json(event);
   }),
 );
