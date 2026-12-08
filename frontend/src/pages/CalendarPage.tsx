@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { api, type CalendarDay, type DateEvent, type Post } from "../lib/api";
+import { formatKo, monthGrid, toYm, toYmd, today } from "../lib/date";
+import { Thumb } from "../components/MediaView";
+import EventForm from "../components/EventForm";
+import PlaceLink from "../components/PlaceLink";
+
+export default function CalendarPage() {
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [days, setDays] = useState<Record<string, CalendarDay>>({});
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await api.get<{ days: Record<string, CalendarDay> }>(`/calendar?month=${toYm(month)}`);
+    setDays(r.days);
+  }, [month]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const t = today();
+
+  return (
+    <div className="page">
+      <header className="cal-head">
+        <button className="icon-btn" onClick={() => shift(-1)} aria-label="이전 달">‹</button>
+        <h2>
+          {month.getFullYear()}년 {month.getMonth() + 1}월
+        </h2>
+        <button className="icon-btn" onClick={() => shift(1)} aria-label="다음 달">›</button>
+      </header>
+
+      <div className="cal-grid">
+        {"일월화수목금토".split("").map((w, i) => (
+          <div key={w} className={`cal-week ${i === 0 ? "sun" : i === 6 ? "sat" : ""}`}>{w}</div>
+        ))}
+        {monthGrid(month).map((d) => {
+          const ymd = toYmd(d);
+          const info = days[ymd];
+          const out = d.getMonth() !== month.getMonth();
+          return (
+            <button
+              key={ymd}
+              className={`cal-cell ${out ? "out" : ""} ${ymd === t ? "today" : ""} ${info?.thumbnail ? "has-thumb" : ""}`}
+              onClick={() => setSelected(ymd)}
+            >
+              {info?.thumbnail && <Thumb media={info.thumbnail} />}
+              <span className="cal-num">{d.getDate()}</span>
+              {info?.events.length ? <span className="cal-dot">💗</span> : null}
+              {info && info.postCount > 1 && <span className="cal-badge">{info.postCount}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {selected && <DaySheet date={selected} onClose={() => setSelected(null)} onChanged={load} />}
+    </div>
+  );
+}
+
+function DaySheet({ date, onClose, onChanged }: { date: string; onClose: () => void; onChanged: () => void }) {
+  const navigate = useNavigate();
+  const [events, setEvents] = useState<DateEvent[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [editing, setEditing] = useState<DateEvent | "new" | null>(null);
+
+  const load = useCallback(async () => {
+    const [ev, ps] = await Promise.all([
+      api.get<DateEvent[]>(`/events?month=${date.slice(0, 7)}`),
+      api.get<{ items: Post[] }>(`/posts?date=${date}&limit=50`),
+    ]);
+    setEvents(ev.filter((e) => e.date === date));
+    setPosts(ps.items);
+  }, [date]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const afterSave = () => {
+    setEditing(null);
+    load();
+    onChanged();
+  };
+
+  const remove = async (e: DateEvent) => {
+    if (!confirm(`'${e.title}' 일정을 삭제할까요?`)) return;
+    await api.del(`/events/${e.id}`);
+    afterSave();
+  };
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <h3>{formatKo(date)}</h3>
+
+        {editing ? (
+          <EventForm date={date} event={editing === "new" ? undefined : editing} onSaved={afterSave} onCancel={() => setEditing(null)} />
+        ) : (
+          <>
+            <section>
+              <div className="row between">
+                <h4>데이트 일정</h4>
+                <button className="link-btn" onClick={() => setEditing("new")}>+ 일정 추가</button>
+              </div>
+              {events.length === 0 && <p className="muted small">아직 일정이 없어요</p>}
+              {events.map((e) => (
+                <div key={e.id} className="event-item">
+                  <div>
+                    <strong>{e.title}</strong>
+                    <div className="muted small">
+                      {e.time}
+                      {e.time && e.location && " · "}
+                      <PlaceLink place={e} />
+                    </div>
+                    {e.memo && <p className="small">{e.memo}</p>}
+                  </div>
+                  <div className="event-actions">
+                    <button className="link-btn" onClick={() => navigate(`/upload?date=${date}&eventId=${e.id}`)}>📷</button>
+                    <button className="link-btn" onClick={() => setEditing(e)}>수정</button>
+                    <button className="link-btn danger" onClick={() => remove(e)}>삭제</button>
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <section>
+              <div className="row between">
+                <h4>추억 {posts.length > 0 && posts.length}</h4>
+                <Link className="link-btn" to={`/upload?date=${date}`}>+ 사진·영상 올리기</Link>
+              </div>
+              {posts.length === 0 ? (
+                <p className="muted small">이 날의 추억을 남겨보세요</p>
+              ) : (
+                <div className="grid3">
+                  {posts.map((p) => (
+                    <Link key={p.id} to={`/posts/${p.id}`} className="grid-item">
+                      <Thumb media={p.media[0]} />
+                      {p.media.length > 1 && <span className="grid-multi">⧉</span>}
+                      {p.media[0]?.type === "video" && <span className="grid-multi">▶</span>}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

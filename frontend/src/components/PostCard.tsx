@@ -1,0 +1,81 @@
+import { Link } from "react-router-dom";
+import { useState } from "react";
+import { api, type Post } from "../lib/api";
+import { formatKo, timeAgo } from "../lib/date";
+import MediaCarousel from "./MediaView";
+import Avatar from "./Avatar";
+import PlaceLink from "./PlaceLink";
+
+export default function PostCard({ post, onChange }: { post: Post; onChange?: (p: Post) => void }) {
+  const [p, setP] = useState(post);
+
+  const toggleLike = async () => {
+    const optimistic = { ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) };
+    setP(optimistic);
+    const r = await api.post<{ likedByMe: boolean; likeCount: number }>(`/posts/${p.id}/like`);
+    const next = { ...optimistic, ...r };
+    setP(next);
+    onChange?.(next);
+  };
+
+  /** 휴대폰 공유 시트로 사진·영상 보내기 (인스타그램 스토리/피드 등) */
+  const share = async () => {
+    try {
+      const files = await Promise.all(
+        p.media.map(async (m) => {
+          const blob = await fetch(m.url).then((r) => r.blob());
+          return new File([blob], m.url.split("/").pop() ?? "hilog", { type: blob.type });
+        }),
+      );
+      if (navigator.canShare?.({ files })) {
+        await navigator.share({ files, text: p.caption ?? "" });
+      } else {
+        alert("이 브라우저에서는 사진 공유를 지원하지 않아요. 휴대폰에서 열어 공유해주세요.");
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") alert("공유하지 못했어요");
+    }
+  };
+
+  return (
+    <article className="post-card">
+      <header className="post-head">
+        <Avatar user={p.author} />
+        <div className="post-head-text">
+          <strong>{p.author.nickname}</strong>
+          <span className="muted">
+            {formatKo(p.date)}
+            {p.location && <> · <PlaceLink place={p} /></>}
+          </span>
+        </div>
+      </header>
+      <MediaCarousel media={p.media} />
+      <div className="post-actions">
+        <button className={`icon-btn ${p.likedByMe ? "liked" : ""}`} onClick={toggleLike} aria-label="좋아요">
+          {p.likedByMe ? "❤️" : "🤍"}
+        </button>
+        <Link to={`/posts/${p.id}`} className="icon-btn" aria-label="댓글">
+          💬
+        </Link>
+        <button className="icon-btn" onClick={share} aria-label="인스타그램 등으로 공유">
+          📤
+        </button>
+        {p.event && <span className="chip">📅 {p.event.title}</span>}
+      </div>
+      <div className="post-body">
+        {p.likeCount > 0 && <strong>좋아요 {p.likeCount}개</strong>}
+        {p.caption && (
+          <p>
+            <strong>{p.author.nickname}</strong> {p.caption}
+          </p>
+        )}
+        {p.commentCount > 0 && (
+          <Link to={`/posts/${p.id}`} className="muted">
+            댓글 {p.commentCount}개 모두 보기
+          </Link>
+        )}
+        <span className="muted small">{timeAgo(p.createdAt)}</span>
+      </div>
+    </article>
+  );
+}

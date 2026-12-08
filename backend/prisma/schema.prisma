@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  handle    String?  @unique // 로그인 아이디 (인스타그램 아이디)
+  password  String?  // 카카오 가입자는 null
+  kakaoId   String?  @unique
+  nickname  String
+  avatarUrl String?
+  coupleId  String?
+  couple    Couple?  @relation(fields: [coupleId], references: [id])
+  createdAt DateTime @default(now())
+
+  events   DateEvent[]
+  posts    Post[]
+  comments Comment[]
+  likes    Like[]
+  refreshTokens RefreshToken[]
+}
+
+// 자동 로그인용 리프레시 토큰 (해시만 저장)
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Couple {
+  id         String   @id @default(cuid())
+  inviteCode String   @unique
+  startDate  String?  // 사귄 날 (YYYY-MM-DD)
+  createdAt  DateTime @default(now())
+
+  users  User[]
+  events DateEvent[]
+  posts  Post[]
+}
+
+// 캘린더의 데이트 일정
+model DateEvent {
+  id          String   @id @default(cuid())
+  coupleId    String
+  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  title       String
+  date        String   // YYYY-MM-DD
+  time        String?  // HH:mm
+  location    String?  // 장소 이름
+  address     String?  // 장소 주소 (도로명 우선)
+  lat         Float?
+  lng         Float?
+  placeId     String?  // 카카오 장소 ID (지도 링크용)
+  memo        String?
+  createdAt   DateTime @default(now())
+
+  posts Post[]
+
+  @@index([coupleId, date])
+}
+
+// 인스타그램식 게시물 (사진/동영상 여러 장)
+model Post {
+  id        String     @id @default(cuid())
+  coupleId  String
+  couple    Couple     @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id])
+  eventId   String?
+  event     DateEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  date      String     // 추억 날짜 YYYY-MM-DD (캘린더에 표시)
+  caption   String?
+  location  String?    // 장소 이름
+  address   String?
+  lat       Float?
+  lng       Float?
+  placeId   String?
+  createdAt DateTime   @default(now())
+
+  media    Media[]
+  comments Comment[]
+  likes    Like[]
+
+  @@index([coupleId, date])
+}
+
+model Media {
+  id     String @id @default(cuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  url    String
+  type   String // image | video
+  order  Int    @default(0)
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Like {
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+}
