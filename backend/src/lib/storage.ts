@@ -49,7 +49,7 @@ function supabaseStorage(): Storage {
     kind: "supabase",
     presignUpload: async (key) => {
       // 크기·형식 제한은 버킷 설정(파일 크기 제한, 허용 MIME)으로 강제
-      const { url } = await call("POST", `/object/upload/sign/${bucket}/${enc(key)}`);
+      const { url } = await call("POST", `/object/upload/sign/${bucket}/${enc(key)}`, {});
       return base + url;
     },
     viewUrl: async (key) => {
