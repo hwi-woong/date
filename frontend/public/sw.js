@@ -8,14 +8,22 @@ self.addEventListener("push", (event) => {
     data = { ...data, ...event.data.json() };
   } catch {}
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: "/icon-192.png",
-      badge: "/badge-96.png",
-      tag: data.tag,
-      renotify: Boolean(data.tag),
-      data: { url: data.url },
-    }),
+    (async () => {
+      let shown = "ok";
+      try {
+        await self.registration.showNotification(data.title, {
+          body: data.body,
+          icon: "/icon-192.png",
+          tag: data.tag,
+          data: { url: data.url },
+        });
+      } catch (e) {
+        shown = "error-" + String((e && e.name) || e).slice(0, 40);
+        await self.registration.showNotification(data.title, { body: data.body });
+      }
+      // 서버에 도착 확인 (원인 분석용)
+      if (data.ack) await fetch(data.ack + "&shown=" + encodeURIComponent(shown), { method: "POST", mode: "no-cors" }).catch(() => {});
+    })(),
   );
 });
 

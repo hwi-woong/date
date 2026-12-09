@@ -53,17 +53,25 @@ export async function notifyUsers(userIds: string[], payload: PushPayload) {
 
 export type PushResult = { service: string; status: number | string; ok: boolean };
 
-async function sendTo(subs: { id: string; endpoint: string; p256dh: string; auth: string }[], payload: PushPayload) {
-  const body = JSON.stringify(payload);
+/** 휴대폰이 알림을 받으면 이 주소로 "받았어요"를 알려준다 (도착 확인용) */
+const ackBase = (process.env.PUBLIC_API_URL ?? process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${process.env.PORT ?? 4000}`).replace(/\/$/, "");
+
+async function sendTo(
+  subs: { id: string; endpoint: string; p256dh: string; auth: string; createdAt?: Date }[],
+  payload: PushPayload,
+) {
   return Promise.all(
     subs.map(async (s): Promise<PushResult> => {
       const service = new URL(s.endpoint).host; // 예: web.push.apple.com (아이폰), fcm.googleapis.com (안드로이드)
+      const pid = crypto.randomBytes(4).toString("hex");
+      const body = JSON.stringify({ ...payload, ack: `${ackBase}/api/push/ack?id=${pid}` });
+      const sub = `sub ${s.id.slice(-6)}${s.createdAt ? ` (등록 ${s.createdAt.toISOString().slice(0, 16)})` : ""}`;
       try {
         const r = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, {
           TTL: 60 * 60 * 24,
           urgency: "high",
         });
-        console.log("push sent", service, r.statusCode);
+        console.log("push sent", service, r.statusCode, sub, "id", pid);
         return { service, status: r.statusCode, ok: true };
       } catch (e) {
         const err = e as { statusCode?: number; body?: string; message?: string };

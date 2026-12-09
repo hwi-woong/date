@@ -6,6 +6,15 @@ import { requireAuth } from "../lib/auth.js";
 import { notifySelfTest, pushEnabled, vapidPublicKey } from "../lib/push.js";
 
 const router = Router();
+
+// POST /api/push/ack?id=… — 휴대폰(서비스 워커)이 알림을 받았다는 신호 (로그 확인용, 로그인 불필요)
+router.post("/ack", (req, res) => {
+  const id = String(req.query.id ?? "").slice(0, 16).replace(/[^a-f0-9]/g, "");
+  const shown = String(req.query.shown ?? "");
+  console.log("push received on device", "id", id, shown ? `shown=${shown}` : "");
+  res.status(204).end();
+});
+
 router.use(requireAuth);
 
 router.get("/key", (_req, res) => res.json({ enabled: pushEnabled, publicKey: vapidPublicKey || null }));
