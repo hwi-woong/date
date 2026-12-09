@@ -292,3 +292,26 @@ textarea { resize: vertical; }
 .switch.on { background: var(--grad); }
 .switch.on::after { transform: translateX(20px); }
 .switch:disabled { opacity: 0.6; }
+
+/* Top bar actions (알림 설정 · 알림) */
+.top-actions { display: flex; align-items: center; gap: 10px; }
+
+/* Sub page header */
+.sub-head { display: flex; align-items: center; gap: 6px; }
+.sub-head .page-title { margin: 0; }
+.back-btn { background: none; border: none; font-size: 30px; line-height: 1; padding: 0 8px 4px 0; color: var(--text); cursor: pointer; }
+
+/* Profile edit */
+.my-avatar { position: relative; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; }
+.edit-dot {
+  position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--pink); color: #fff; display: grid; place-items: center; border: 2px solid #fff;
+}
+.profile-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.photo-actions { display: flex; gap: 14px; }
+.avatar-busy {
+  position: absolute; inset: 0; border-radius: 50%; background: rgba(255,255,255,0.7);
+  display: grid; place-items: center; font-weight: 700;
+}
+.couple-avatars .heart { color: var(--pink); display: flex; }
+.couple-avatars .heart svg { fill: var(--pink); }

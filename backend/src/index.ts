@@ -38,6 +38,17 @@ if (storage.kind === "local") {
 }
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, storage: storage.kind }));
+// 프로필 사진: 서명된 저장소 URL로 리다이렉트 (공개 — 추측 불가능한 파일 이름)
+app.get("/api/avatars/:uid/:file", async (req, res, next) => {
+  try {
+    const { uid, file } = req.params;
+    if (!/^[a-z0-9]+$/.test(uid) || !/^[a-f0-9]{24}\.(jpg|png|webp|gif)$/.test(file)) return res.status(404).end();
+    res.set("Cache-Control", "private, max-age=3600");
+    res.redirect(302, await storage.viewUrl(`avatars/${uid}/${file}`));
+  } catch (e) {
+    next(e);
+  }
+});
 app.use("/api/auth", authRoutes);
 app.use("/api/couple", coupleRoutes);
 app.use("/api/events", eventRoutes);

@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, publicUser, wrap } from "../lib/http.js";
 import { issueTokens, requireAuth, revokeRefresh, rotateRefresh } from "../lib/auth.js";
 import { kakaoAuthorizeUrl, kakaoEnabled, kakaoProfileFromCode } from "../lib/kakao.js";
+import { avatarKeyOf, avatarPath, storage } from "../lib/storage.js";
 
 const router = Router();
 
@@ -113,13 +114,29 @@ router.patch(
   requireAuth,
   wrap(async (req, res) => {
     const body = z
-      .object({ nickname: z.string().trim().min(1).max(20).optional(), handle: handleSchema.optional() })
+      .object({
+        nickname: z.string().trim().min(1, "닉네임을 입력해주세요").max(20).optional(),
+        handle: handleSchema.optional(),
+        // 프로필 사진: POST /api/uploads/avatar 로 올린 key, null 이면 사진 삭제
+        avatarKey: z.string().regex(/^avatars\/[a-z0-9]+\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/).nullable().optional(),
+      })
       .parse(req.body);
     if (body.handle) await assertHandleFree(body.handle, req.userId);
+    if (body.avatarKey && !body.avatarKey.startsWith(`avatars/${req.userId}/`))
+      throw new HttpError(403, "내 사진만 프로필로 쓸 수 있어요");
+
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: req.userId } });
+    const { avatarKey, ...rest } = body;
     const user = await prisma.user.update({
       where: { id: req.userId },
-      data: body,
+      data: {
+        ...rest,
+        ...(avatarKey !== undefined ? { avatarUrl: avatarKey ? avatarPath(avatarKey) : null } : {}),
+      },
     });
+    // 이전에 올린 프로필 사진은 정리 (카카오 사진 URL은 그대로 둠)
+    const oldKey = avatarKeyOf(before.avatarUrl);
+    if (avatarKey !== undefined && oldKey && oldKey !== avatarKey) storage.remove(oldKey).catch(() => {});
     res.json(publicUser(user));
   }),
 );

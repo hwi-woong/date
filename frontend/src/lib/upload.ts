@@ -3,7 +3,7 @@ import { api } from "./api";
 type Presigned = { key: string; type: "image" | "video"; uploadUrl: string };
 
 /** 파일 하나를 서명된 URL로 업로드 (진행률 콜백) */
-function putFile(url: string, file: File, onProgress: (loaded: number) => void) {
+export function putFile(url: string, file: File, onProgress: (loaded: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
@@ -42,4 +42,11 @@ export async function uploadMedia(files: File[], onProgress: (pct: number) => vo
   };
   await Promise.all([worker(), worker(), worker()]);
   return presigned.map(({ key, type }) => ({ key, type }));
+}
+
+/** 프로필 사진 업로드 → 저장소 key (PATCH /auth/me { avatarKey } 로 적용) */
+export async function uploadAvatar(file: File) {
+  const { key, uploadUrl } = await api.post<{ key: string; uploadUrl: string }>("/uploads/avatar", { type: file.type, size: file.size });
+  await putFile(uploadUrl, file, () => {});
+  return key;
 }

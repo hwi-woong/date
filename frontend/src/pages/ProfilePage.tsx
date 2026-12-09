@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { api, type Couple, type Post } from "../lib/api";
+import { Link, useNavigate } from "react-router-dom";
+import { api, type Couple, type Post, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { dDay } from "../lib/date";
 import Avatar from "../components/Avatar";
+import { HeartOutline } from "../components/Icons";
 import { Thumb } from "../components/MediaView";
-import PushToggle from "../components/PushToggle";
 
 export default function ProfilePage() {
-  const { logout } = useAuth();
+  const { user: me, logout } = useAuth();
   const [couple, setCouple] = useState<Couple | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [copied, setCopied] = useState(false);
@@ -36,9 +36,9 @@ export default function ProfilePage() {
     <div className="page">
       <section className="couple-head">
         <div className="couple-avatars">
-          {a && <Avatar user={a} size={64} />}
-          <span className="heart">❤️</span>
-          {b ? <Avatar user={b} size={64} /> : <span className="avatar placeholder" style={{ width: 64, height: 64 }}>?</span>}
+          {a && <MemberAvatar m={a} mine={a.id === me?.id} />}
+          <span className="heart"><HeartOutline size={22} /></span>
+          {b ? <MemberAvatar m={b} mine={b.id === me?.id} /> : <span className="avatar placeholder" style={{ width: 64, height: 64 }}>?</span>}
         </div>
         <h2>
           {a?.nickname} {b ? `& ${b.nickname}` : ""}
@@ -73,8 +73,6 @@ export default function ProfilePage() {
         </section>
       )}
 
-      <PushToggle />
-
       <div className="grid3">
         {posts.map((p) => (
           <Link key={p.id} to={`/posts/${p.id}`} className="grid-item">
@@ -86,6 +84,22 @@ export default function ProfilePage() {
 
       <button className="link-btn muted logout" onClick={logout}>로그아웃</button>
     </div>
+  );
+}
+
+/** 내 사진은 눌러서 프로필 편집 (연필 표시) */
+function MemberAvatar({ m, mine }: { m: User; mine: boolean }) {
+  const navigate = useNavigate();
+  if (!mine) return <Avatar user={m} size={64} />;
+  return (
+    <button type="button" className="my-avatar" onClick={() => navigate("/me/edit")} aria-label="내 프로필 편집">
+      <Avatar user={m} size={64} />
+      <span className="edit-dot" aria-hidden>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" />
+        </svg>
+      </span>
+    </button>
   );
 }
 

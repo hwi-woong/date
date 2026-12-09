@@ -152,3 +152,10 @@ const MB = 1024 * 1024;
 /** Supabase 무료 플랜은 파일당 50MB까지 */
 export const MEDIA_LIMITS =
   storage.kind === "supabase" ? { image: 30 * MB, video: 50 * MB } : { image: 30 * MB, video: 500 * MB };
+
+/* ───────── 프로필 사진 ─────────
+ * DB에는 "/api/avatars/<userId>/<파일>" 경로를 저장하고,
+ * 이 경로가 저장소의 서명된 URL로 리다이렉트합니다 (img 태그는 토큰을 보낼 수 없으므로).
+ */
+export const avatarPath = (key: string) => `/api/${key}`;
+export const avatarKeyOf = (url: string | null) => (url?.startsWith("/api/avatars/") ? url.slice(5) : null);

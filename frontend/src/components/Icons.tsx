@@ -16,3 +16,57 @@ export function HeartOutline({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** 달력 (캘린더 탭) */
+export function CalendarIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <rect x="3" y="4.5" width="18" height="16.5" rx="3" />
+      <path d="M3 9.5h18M8 2.5v4M16 2.5v4" />
+    </svg>
+  );
+}
+
+/** 사진 (추억 탭) */
+export function PhotoIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <circle cx="9" cy="9" r="1.8" />
+      <path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5" />
+    </svg>
+  );
+}
+
+/** 더하기 (올리기 탭) */
+export function PlusSquare({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  );
+}
+
+/** 두 사람 (우리 탭) */
+export function CoupleIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <circle cx="8.5" cy="8" r="3.5" />
+      <path d="M2 20.5c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
+      <path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M17.5 14.3c2.6.8 4.5 3.3 4.5 6.2" />
+    </svg>
+  );
+}
+
+/** 종 (알림 설정) */
+export function BellIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" />
+      <path d="M10.2 20a2 2 0 0 0 3.6 0" />
+    </svg>
+  );
+}

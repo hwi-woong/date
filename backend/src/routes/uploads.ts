@@ -49,6 +49,26 @@ router.post(
   }),
 );
 
+/**
+ * POST /api/uploads/avatar
+ * { type, size } → { key, uploadUrl } — 프로필 사진 (커플 연결 전에도 가능)
+ * 올린 뒤 PATCH /api/auth/me { avatarKey } 로 적용
+ */
+const AVATAR_TYPES: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif" };
+export const AVATAR_MAX = 10 * 1024 * 1024;
+router.post(
+  "/avatar",
+  requireAuth,
+  wrap(async (req, res) => {
+    const { type, size } = z.object({ type: z.string(), size: z.number().int().positive() }).parse(req.body);
+    const ext = AVATAR_TYPES[type];
+    if (!ext) throw new HttpError(400, "JPG, PNG, WEBP, GIF 사진만 올릴 수 있어요");
+    if (size > AVATAR_MAX) throw new HttpError(400, "프로필 사진은 10MB까지 올릴 수 있어요");
+    const key = `avatars/${req.userId}/${crypto.randomBytes(12).toString("hex")}${ext}`;
+    res.json({ key, uploadUrl: await storage.presignUpload(key, type, size) });
+  }),
+);
+
 /** 로컬 저장소용 업로드 수신 (R2 사용 시에는 쓰지 않음) */
 router.put(
   "/local",

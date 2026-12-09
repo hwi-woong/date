@@ -14,6 +14,8 @@ import PostPage from "./pages/PostPage";
 import ProfilePage from "./pages/ProfilePage";
 import DmPage from "./pages/DmPage";
 import ActivityPage from "./pages/ActivityPage";
+import ProfileEditPage from "./pages/ProfileEditPage";
+import NotificationSettingsPage from "./pages/NotificationSettingsPage";
 import { RealtimeProvider } from "./lib/realtime";
 
 export default function App() {
@@ -62,6 +64,8 @@ function AppRoutes() {
         <Route path="/posts/:id" element={<PostPage />} />
         <Route path="/me" element={<ProfilePage />} />
         <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/me/edit" element={<ProfileEditPage />} />
+        <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
       </Route>
       <Route path="/dm" element={<DmPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
