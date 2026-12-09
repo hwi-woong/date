@@ -32,6 +32,7 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
     <div className="auth">
       <Wordmark size={56} />
       <p className="muted">둘이 함께한 날들을 기록해요</p>
+      {import.meta.env.DEV ? (
       <form className="card form" onSubmit={submit}>
         <div className="handle-input">
           <span>@</span>
@@ -63,13 +64,23 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
         <button type="button" className="btn kakao" disabled={busy} onClick={() => run(startKakaoLogin)}>
           <KakaoIcon /> 카카오로 시작하기
         </button>
+        <p className="muted small">개발 모드에서만 아이디 로그인이 보여요</p>
       </form>
-      {mode === "login" ? (
-        <p>계정이 없으신가요? <Link to="/signup">가입하기</Link></p>
       ) : (
-        <p>이미 계정이 있나요? <Link to="/login">로그인</Link></p>
+        <div className="card form">
+          <button type="button" className="btn kakao" disabled={busy} onClick={() => run(startKakaoLogin)}>
+            <KakaoIcon /> 카카오로 시작하기
+          </button>
+          {error && <p className="error">{error}</p>}
+        </div>
       )}
-      <p className="muted small">로그인하면 이 기기에서 자동으로 로그인돼요</p>
+      {import.meta.env.DEV &&
+        (mode === "login" ? (
+          <p>계정이 없으신가요? <Link to="/signup">가입하기</Link></p>
+        ) : (
+          <p>이미 계정이 있나요? <Link to="/login">로그인</Link></p>
+        ))}
+      <p className="muted small">처음이면 카카오로 바로 가입돼요 · 한 번 로그인하면 이 기기에서 자동으로 로그인돼요</p>
     </div>
   );
 }

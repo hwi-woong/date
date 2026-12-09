@@ -22,7 +22,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 }
 
 export const publicUser = (u: {
-  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoId: string | null;
+  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoId: string | null; profileDone: boolean;
 }) => ({
   id: u.id,
   handle: u.handle,
@@ -30,4 +30,5 @@ export const publicUser = (u: {
   avatarUrl: u.avatarUrl,
   coupleId: u.coupleId,
   kakaoLinked: Boolean(u.kakaoId),
+  profileDone: u.profileDone,
 });

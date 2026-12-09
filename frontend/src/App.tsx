@@ -39,13 +39,13 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/login" element={<AuthPage mode="login" />} />
-        <Route path="/signup" element={<AuthPage mode="signup" />} />
+        {import.meta.env.DEV && <Route path="/signup" element={<AuthPage mode="signup" />} />}
         <Route path="/auth/kakao/callback" element={<KakaoCallbackPage />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
 
-  if (!user.handle) return <SetHandlePage />;
+  if (!user.profileDone) return <SetHandlePage />;
 
   if (!user.coupleId)
     return (

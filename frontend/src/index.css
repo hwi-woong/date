@@ -315,3 +315,4 @@ textarea { resize: vertical; }
 }
 .couple-avatars .heart { color: var(--pink); display: flex; }
 .couple-avatars .heart svg { fill: var(--pink); }
+.auth > .avatar { align-self: center; }

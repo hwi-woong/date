@@ -49,7 +49,7 @@ export default function ProfileEditPage() {
     setError("");
     setSaving(true);
     try {
-      setUser(await api.patch<User>("/auth/me", { nickname, handle }));
+      setUser(await api.patch<User>("/auth/me", { nickname, handle: handle || null }));
       navigate("/me");
     } catch (err) {
       setError((err as Error).message);
@@ -89,14 +89,14 @@ export default function ProfileEditPage() {
           <input value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} required />
         </label>
         <label className="field">
-          <span>인스타그램 아이디 (로그인 아이디)</span>
+          <span>인스타그램 아이디 (선택)</span>
           <div className="handle-input">
             <span>@</span>
             <input
               value={handle}
               onChange={(e) => setHandle(e.target.value.replace(/^@/, "").toLowerCase())}
+              placeholder="instagram_id"
               autoCapitalize="none"
-              required
             />
           </div>
         </label>
@@ -104,7 +104,7 @@ export default function ProfileEditPage() {
         <button className="btn primary" disabled={saving}>{saving ? "저장 중…" : "저장"}</button>
       </form>
 
-      <p className="muted small">{user.kakaoLinked ? "카카오 계정으로 로그인 중이에요." : "아이디·비밀번호로 로그인 중이에요."}</p>
+      <p className="muted small">{user.kakaoLinked ? "카카오 계정으로 로그인 중이에요." : "테스트 계정으로 로그인 중이에요."}</p>
     </div>
   );
 }

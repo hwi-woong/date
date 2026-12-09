@@ -14,6 +14,7 @@ model User {
   kakaoId   String?  @unique
   nickname  String
   avatarUrl String?
+  profileDone Boolean @default(false) // 가입 후 프로필(닉네임·인스타 아이디) 설정을 마쳤는지
   coupleId  String?
   couple    Couple?  @relation(fields: [coupleId], references: [id])
   activitySeenAt DateTime? // 알림을 마지막으로 확인한 시각

@@ -26,9 +26,19 @@ async function assertHandleFree(handle: string, exceptUserId?: string) {
   if (taken && taken.id !== exceptUserId) throw new HttpError(409, "이미 사용 중인 아이디입니다");
 }
 
+/**
+ * 가입·로그인은 카카오로만 받는다.
+ * 아이디·비밀번호 방식은 개발·테스트용으로 ALLOW_PASSWORD_AUTH=true 일 때만 열림.
+ */
+const passwordAuth = () => process.env.ALLOW_PASSWORD_AUTH === "true";
+const requirePasswordAuth = () => {
+  if (!passwordAuth()) throw new HttpError(410, "카카오로 로그인해주세요");
+};
+
 router.post(
   "/signup",
   wrap(async (req, res) => {
+    requirePasswordAuth();
     const body = z
       .object({
         handle: handleSchema,
@@ -38,7 +48,7 @@ router.post(
       .parse(req.body);
     await assertHandleFree(body.handle);
     const user = await prisma.user.create({
-      data: { ...body, password: await bcrypt.hash(body.password, 10) },
+      data: { ...body, password: await bcrypt.hash(body.password, 10), profileDone: true },
     });
     res.status(201).json(await authResponse(user.id));
   }),
@@ -47,6 +57,7 @@ router.post(
 router.post(
   "/login",
   wrap(async (req, res) => {
+    requirePasswordAuth();
     const body = z.object({ handle: z.string(), password: z.string() }).parse(req.body);
     const handle = body.handle.trim().replace(/^@/, "").toLowerCase();
     const user = await prisma.user.findUnique({ where: { handle } });
@@ -116,7 +127,9 @@ router.patch(
     const body = z
       .object({
         nickname: z.string().trim().min(1, "닉네임을 입력해주세요").max(20).optional(),
-        handle: handleSchema.optional(),
+        // 인스타그램 아이디는 선택. 빈 값/null 이면 지움
+        handle: z.union([handleSchema, z.literal("").transform(() => null), z.null()]).optional(),
+        profileDone: z.literal(true).optional(),
         // 프로필 사진: POST /api/uploads/avatar 로 올린 key, null 이면 사진 삭제
         avatarKey: z.string().regex(/^avatars\/[a-z0-9]+\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/).nullable().optional(),
       })

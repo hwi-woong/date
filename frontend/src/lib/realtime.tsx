@@ -61,7 +61,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     if (n === 0) clearedAt.current.activity = Date.now();
     setActivityUnread(n);
   }, []);
-  const enabled = Boolean(user?.coupleId && user.handle);
+  const enabled = Boolean(user?.coupleId && user.profileDone);
 
   const subscribe = useCallback((fn: Listener) => {
     listeners.current.add(fn);

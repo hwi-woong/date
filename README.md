@@ -98,7 +98,9 @@ https://developers.kakao.com 앱 `hilog` 기준:
 
 ## 기능 (MVP)
 
-- 인스타그램 아이디(@handle)로 가입·로그인, 카카오 로그인
+- 카카오로만 가입·로그인 → 가입 직후 닉네임과 인스타그램 아이디(선택, 건너뛰기 가능) 설정
+  - 아이디·비밀번호 로그인은 개발·테스트용 (`ALLOW_PASSWORD_AUTH=true`, 로컬 개발 화면에서만 보임)
+- 프로필 편집: 우리 탭에서 내 사진 누르기 → 사진·닉네임·인스타그램 아이디
 - 자동 로그인: 액세스 토큰(15분) + 리프레시 토큰(60일, 사용할 때마다 연장·회전)
 - 앱 시작 시 2초 hilog 스플래시
 - 커플 연결: 한 명이 커플 공간을 만들면 8자리 초대 코드 발급 → 연인이 코드로 합류
@@ -120,10 +122,11 @@ https://developers.kakao.com 앱 `hilog` 기준:
 
 | Method | Path | 설명 |
 |---|---|---|
-| POST | `/api/auth/signup` · `/api/auth/login` | 가입 / 로그인 (`handle`, `password`) → `{ accessToken, refreshToken, user }` |
+| POST | `/api/auth/signup` · `/api/auth/login` | 개발용 가입 / 로그인 (`ALLOW_PASSWORD_AUTH=true` 일 때만) |
 | POST | `/api/auth/refresh` · `/api/auth/logout` | 토큰 갱신(회전) / 로그아웃 |
 | GET · POST | `/api/auth/kakao/url` · `/api/auth/kakao` | 카카오 인가 URL / 인가 코드로 로그인 |
-| GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·아바타 수정 |
+| GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·인스타 아이디·프로필 사진(`avatarKey`)·`profileDone` 수정 |
+| POST | `/api/uploads/avatar` | 프로필 사진 업로드용 서명 URL (`type`, `size`) |
 | POST | `/api/couple` · `/api/couple/join` | 커플 공간 생성 / 초대 코드로 합류 |
 | GET/PATCH | `/api/couple` | 커플 정보 / 사귄 날 수정 |
 | GET | `/api/calendar?month=YYYY-MM` | 날짜별 일정·썸네일 요약 |
