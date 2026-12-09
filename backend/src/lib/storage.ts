@@ -1,5 +1,6 @@
 /**
  * 사진·영상 저장소.
+ * - SUPABASE_* 환경변수가 있으면 Supabase Storage (비공개 버킷 + 서명 URL)
  * - R2_* 환경변수가 있으면 Cloudflare R2 (S3 호환, 비공개 버킷 + 서명 URL)
  * - 없으면 backend/uploads 폴더 (개발용, 같은 방식의 서명 URL)
  * 브라우저는 서명된 업로드 URL로 서버를 거치지 않고 바로 PUT 한다.
@@ -19,10 +20,49 @@ const windowStart = () => Math.floor(Date.now() / WINDOW_MS) * WINDOW_MS;
 const UPLOAD_TTL_S = 15 * 60;
 
 export interface Storage {
-  readonly kind: "r2" | "local";
+  readonly kind: "supabase" | "r2" | "local";
   presignUpload(key: string, contentType: string, size: number): Promise<string>;
   viewUrl(key: string): Promise<string>;
   remove(key: string): Promise<void>;
+}
+
+/* ───────── Supabase Storage ───────── */
+function supabaseStorage(): Storage {
+  const base = process.env.SUPABASE_URL!.replace(/\/$/, "") + "/storage/v1";
+  const bucket = process.env.SUPABASE_BUCKET || "media";
+  const headers = {
+    authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    "content-type": "application/json",
+  };
+  const call = async (method: string, p: string, body?: unknown) => {
+    const r = await fetch(base + p, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error(`storage ${r.status}: ${await r.text()}`);
+    return r.json() as Promise<Record<string, string>>;
+  };
+  const enc = (key: string) => key.split("/").map(encodeURIComponent).join("/");
+  // 같은 6시간 창 안에서는 같은 URL을 돌려줘 브라우저 캐시가 먹도록
+  const cache = new Map<string, { url: string; until: number }>();
+  return {
+    kind: "supabase",
+    presignUpload: async (key) => {
+      // 크기·형식 제한은 버킷 설정(파일 크기 제한, 허용 MIME)으로 강제
+      const { url } = await call("POST", `/object/upload/sign/${bucket}/${enc(key)}`);
+      return base + url;
+    },
+    viewUrl: async (key) => {
+      const hit = cache.get(key);
+      if (hit && Date.now() < hit.until) return hit.url;
+      const { signedURL } = await call("POST", `/object/sign/${bucket}/${enc(key)}`, { expiresIn: (2 * WINDOW_MS) / 1000 });
+      const url = base + signedURL;
+      if (cache.size > 5000) cache.clear();
+      cache.set(key, { url, until: windowStart() + WINDOW_MS });
+      return url;
+    },
+    remove: async (key) => {
+      await call("DELETE", `/object/${bucket}`, { prefixes: [key] });
+    },
+  };
 }
 
 /* ───────── Cloudflare R2 ───────── */
@@ -95,11 +135,18 @@ function localStorage(): Storage {
 }
 
 export const storage: Storage =
-  process.env.R2_BUCKET && process.env.R2_ACCOUNT_ID ? r2Storage() : localStorage();
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? supabaseStorage()
+    : process.env.R2_BUCKET && process.env.R2_ACCOUNT_ID
+      ? r2Storage()
+      : localStorage();
 
 /** DB의 media 행에 조회용 url 붙이기 */
 export async function withUrls<T extends { key: string }>(media: T[]) {
   return Promise.all(media.map(async ({ key, ...m }) => ({ ...m, url: await storage.viewUrl(key) })));
 }
 
-export const MEDIA_LIMITS = { image: 30 * 1024 * 1024, video: 500 * 1024 * 1024 };
+const MB = 1024 * 1024;
+/** Supabase 무료 플랜은 파일당 50MB까지 */
+export const MEDIA_LIMITS =
+  storage.kind === "supabase" ? { image: 30 * MB, video: 50 * MB } : { image: 30 * MB, video: 500 * MB };

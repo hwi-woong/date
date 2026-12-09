@@ -36,7 +36,10 @@ router.post(
         const kind = f.type.startsWith("video/") ? "video" : f.type.startsWith("image/") ? "image" : null;
         if (!kind) throw new HttpError(400, "사진 또는 동영상만 올릴 수 있어요");
         if (f.size > MEDIA_LIMITS[kind])
-          throw new HttpError(400, `${kind === "video" ? "동영상은 500MB" : "사진은 30MB"}까지 올릴 수 있어요`);
+          throw new HttpError(
+            400,
+            `${kind === "video" ? "동영상" : "사진"}은 ${MEDIA_LIMITS[kind] / 1024 / 1024}MB까지 올릴 수 있어요`,
+          );
         const ext = path.extname(f.name).toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 8);
         const key = `couples/${req.coupleId}/${month}/${crypto.randomBytes(12).toString("hex")}${ext}`;
         return { key, type: kind, uploadUrl: await storage.presignUpload(key, f.type, f.size) };
