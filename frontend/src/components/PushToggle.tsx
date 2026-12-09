@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { disablePush, enablePush, getPushState, type PushState } from "../lib/push";
+import { disablePush, enablePush, getPushState, pushDiagnostics, type PushState } from "../lib/push";
 
 const hint: Partial<Record<PushState, string>> = {
   "ios-install": "아이폰은 Safari 공유 버튼 → ‘홈 화면에 추가’ 후, 홈 화면의 hilog 앱에서 알림을 켤 수 있어요.",
@@ -13,12 +13,18 @@ export default function PushToggle() {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [diag, setDiag] = useState("");
 
   useEffect(() => {
-    getPushState().then(setState).catch(() => setState("unsupported"));
+    getPushState()
+      .then(setState)
+      .catch((e) => {
+        setState("off");
+        setError((e as Error).message || "알림 상태를 확인하지 못했어요");
+      });
+    pushDiagnostics().then(setDiag).catch(() => {});
   }, []);
 
-  if (!state) return null;
   const toggle = async () => {
     setBusy(true);
     setError("");
@@ -42,8 +48,10 @@ export default function PushToggle() {
           <button className={`switch ${state === "on" ? "on" : ""}`} onClick={toggle} disabled={busy} role="switch" aria-checked={state === "on"} aria-label="휴대폰 알림" />
         )}
       </div>
-      {hint[state] && <p className="small muted push-hint">{hint[state]}</p>}
+      {state && hint[state] && <p className="small muted push-hint">{hint[state]}</p>}
+      {!state && <p className="small muted push-hint">알림 상태 확인 중…</p>}
       {error && <p className="error small">{error}</p>}
+      {diag && <p className="push-diag">{diag}</p>}
     </section>
   );
 }

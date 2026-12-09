@@ -349,3 +349,4 @@ textarea { resize: vertical; }
 .dm-send.ready { background: var(--grad); }
 .dm-send:active { transform: scale(0.92); }
 .dm-send:disabled { cursor: default; }
+.push-diag { margin: 10px 0 0; font-size: 11px; color: #b0b0b0; }
