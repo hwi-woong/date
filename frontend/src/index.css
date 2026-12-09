@@ -350,3 +350,8 @@ textarea { resize: vertical; }
 .dm-send:active { transform: scale(0.92); }
 .dm-send:disabled { cursor: default; }
 .push-diag { margin: 10px 0 0; font-size: 11px; color: #b0b0b0; }
+
+/* 댓글 입력: 버튼 글자가 세로로 쪼개지지 않게 */
+.comment-form { align-items: center; }
+.comment-form input { flex: 1; min-width: 0; width: auto; font-size: 16px; }
+.comment-form .link-btn { flex: none; white-space: nowrap; padding: 8px 10px; }
