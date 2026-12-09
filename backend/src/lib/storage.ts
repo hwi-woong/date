@@ -30,10 +30,12 @@ export interface Storage {
 function supabaseStorage(): Storage {
   const base = process.env.SUPABASE_URL!.replace(/\/$/, "") + "/storage/v1";
   const bucket = process.env.SUPABASE_BUCKET || "media";
-  const headers = {
-    authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  // 새 비밀 키(sb_secret_...)는 apikey 헤더로만, 예전 service_role(JWT) 키는 Authorization에도
+  const headers: Record<string, string> = {
+    apikey: key,
     "content-type": "application/json",
+    ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}),
   };
   const call = async (method: string, p: string, body?: unknown) => {
     const r = await fetch(base + p, { method, headers, body: body ? JSON.stringify(body) : undefined });
