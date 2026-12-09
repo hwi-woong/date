@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth } from "../lib/auth.js";
-import { pushEnabled, vapidPublicKey } from "../lib/push.js";
+import { notifySelfTest, pushEnabled, vapidPublicKey } from "../lib/push.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -20,6 +20,7 @@ router.post(
   wrap(async (req, res) => {
     if (!pushEnabled) throw new HttpError(503, "알림 기능이 아직 설정되지 않았어요");
     const s = subSchema.parse(req.body);
+    console.log("push subscribed", new URL(s.endpoint).host);
     await prisma.pushSubscription.upsert({
       where: { endpoint: s.endpoint },
       update: { userId: req.userId!, p256dh: s.keys.p256dh, auth: s.keys.auth },
@@ -35,6 +36,15 @@ router.post(
     const { endpoint } = z.object({ endpoint: z.string() }).parse(req.body);
     await prisma.pushSubscription.deleteMany({ where: { endpoint, userId: req.userId! } });
     res.status(204).end();
+  }),
+);
+
+// POST /api/push/test — 내 기기로 테스트 알림 보내고 결과 확인
+router.post(
+  "/test",
+  wrap(async (req, res) => {
+    if (!pushEnabled) throw new HttpError(503, "알림 기능이 아직 설정되지 않았어요");
+    res.json({ results: await notifySelfTest(req.userId!) });
   }),
 );
 

@@ -362,3 +362,4 @@ textarea { resize: vertical; }
 .post-actions .icon-btn.liked svg { fill: currentColor; }
 .post-actions .icon-btn:active svg { transform: scale(0.88); }
 .post-actions .icon-btn svg { transition: transform 0.12s; }
+.push-test { margin-top: 12px; }

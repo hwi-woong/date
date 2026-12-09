@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import { disablePush, enablePush, getPushState, pushDiagnostics, type PushState } from "../lib/push";
 
 const hint: Partial<Record<PushState, string>> = {
@@ -14,6 +15,21 @@ export default function PushToggle() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [diag, setDiag] = useState("");
+  const [test, setTest] = useState("");
+
+  const sendTest = async () => {
+    setTest("보내는 중…");
+    try {
+      const { results } = await api.post<{ results: { service: string; status: number | string; ok: boolean }[] }>("/push/test", {});
+      if (!results.length) return setTest("등록된 기기가 없어요. 스위치를 껐다가 다시 켜주세요.");
+      setTest(
+        results.map((r) => `${r.service.includes("apple") ? "아이폰" : r.service.includes("google") ? "안드로이드/크롬" : r.service}: ${r.ok ? "보냄" : `실패 (${r.status})`}`).join(" · ") +
+          (results.some((r) => r.ok) ? " — 앱을 닫고 몇 초 안에 알림이 오는지 보세요" : ""),
+      );
+    } catch (e) {
+      setTest((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     getPushState()
@@ -51,6 +67,10 @@ export default function PushToggle() {
       {state && hint[state] && <p className="small muted push-hint">{hint[state]}</p>}
       {!state && <p className="small muted push-hint">알림 상태 확인 중…</p>}
       {error && <p className="error small">{error}</p>}
+      {state === "on" && (
+        <button className="btn small push-test" onClick={sendTest}>테스트 알림 보내기</button>
+      )}
+      {test && <p className="small muted push-hint">{test}</p>}
       {diag && <p className="push-diag">{diag}</p>}
     </section>
   );

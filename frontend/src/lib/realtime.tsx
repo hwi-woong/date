@@ -71,6 +71,19 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!enabled) return;
     const ctrl = new AbortController();
+    // 앱이 백그라운드로 가면 실시간 연결을 끊는다.
+    // (아이폰은 백그라운드에서도 연결이 살아 있는 것처럼 보여, 서버가 "앱 보는 중"으로 알고 알림을 안 보냄)
+    let conn: AbortController | null = null;
+    const visible = () => document.visibilityState === "visible";
+    let wake: (() => void) | null = null;
+    const onVisibility = () => {
+      if (!visible()) conn?.abort();
+      else wake?.();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onVisibility);
+    const untilVisible = () =>
+      visible() ? Promise.resolve() : new Promise<void>((r) => (wake = () => { wake = null; r(); }));
     const emit = (e: RealtimeEvent) => listeners.current.forEach((fn) => fn(e));
     const refreshUnread = () => {
       const started = Date.now();
@@ -86,11 +99,16 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       let delay = 1000;
       let first = true;
       while (!ctrl.signal.aborted) {
+        await untilVisible();
+        if (ctrl.signal.aborted) break;
+        conn = new AbortController();
+        const stop = () => conn?.abort();
+        ctrl.signal.addEventListener("abort", stop);
         try {
           refreshUnread();
           if (!first) emit({ type: "reconnect", data: null });
           first = false;
-          await readStream(ctrl.signal, (e) => {
+          await readStream(conn.signal, (e) => {
             delay = 1000;
             if (e.type === "message" && e.data.senderId !== user!.id) setUnread((n) => n + 1);
             if (e.type === "activity" && e.data.actorId !== user!.id) setActivityUnread((n) => n + 1);
@@ -98,13 +116,24 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           });
         } catch {
           /* 끊김 → 재시도 */
+        } finally {
+          ctrl.signal.removeEventListener("abort", stop);
         }
         if (ctrl.signal.aborted) break;
+        if (!visible()) {
+          delay = 1000; // 다시 보이면 바로 연결
+          continue;
+        }
         await new Promise((r) => setTimeout(r, delay));
         delay = Math.min(delay * 2, 30_000);
       }
     })();
-    return () => ctrl.abort();
+    return () => {
+      ctrl.abort();
+      wake?.();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onVisibility);
+    };
   }, [enabled, user?.id]);
 
   return <Ctx.Provider value={{ unread, setUnread: clearUnread, activityUnread, setActivityUnread: clearActivity, subscribe }}>{children}</Ctx.Provider>;
