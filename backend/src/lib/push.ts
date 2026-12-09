@@ -1,9 +1,22 @@
+import crypto from "node:crypto";
 import * as webpush from "web-push";
 import { prisma } from "./prisma.js";
 import { isOnline } from "./realtime.js";
 
-const publicKey = process.env.VAPID_PUBLIC_KEY ?? "";
-const privateKey = process.env.VAPID_PRIVATE_KEY ?? "";
+/**
+ * 알림 키: VAPID_* 환경변수가 없으면 JWT_SECRET에서 항상 같은 키를 만들어 쓴다
+ * (JWT_SECRET을 바꾸면 기존 알림 구독은 다시 켜야 함)
+ */
+function vapidKeys() {
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
+    return { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY };
+  const secret = process.env.JWT_SECRET;
+  if (!secret) return { publicKey: "", privateKey: "" };
+  const ecdh = crypto.createECDH("prime256v1");
+  ecdh.setPrivateKey(crypto.createHmac("sha256", secret).update("hilog-vapid").digest());
+  return { publicKey: ecdh.getPublicKey().toString("base64url"), privateKey: ecdh.getPrivateKey().toString("base64url") };
+}
+const { publicKey, privateKey } = vapidKeys();
 export const pushEnabled = Boolean(publicKey && privateKey);
 export const vapidPublicKey = publicKey;
 
