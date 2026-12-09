@@ -14,6 +14,7 @@ import uploadRoutes from "./routes/uploads.js";
 import messageRoutes from "./routes/messages.js";
 import activityRoutes from "./routes/activity.js";
 import pushRoutes from "./routes/push.js";
+import { startCelebrationScheduler } from "./lib/celebrations.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -63,3 +64,4 @@ app.use(errorHandler);
 
 const port = Number(process.env.PORT ?? 4000);
 app.listen(port, () => console.log(`API ready on :${port} (storage: ${storage.kind})`));
+startCelebrationScheduler();

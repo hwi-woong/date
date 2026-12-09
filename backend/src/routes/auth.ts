@@ -9,6 +9,14 @@ import { avatarKeyOf, avatarPath, storage } from "../lib/storage.js";
 
 const router = Router();
 
+/** "MM-DD" 형식의 실제 있는 날짜인지 (2월 29일 허용) */
+const validMonthDay = (s: string) => {
+  const m = /^(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const month = +m[1], day = +m[2];
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(2024, month, 0)).getUTCDate();
+};
+
 /** 인스타그램 아이디 규칙: 영문 소문자·숫자·마침표·밑줄, 1~30자. 앞의 @는 제거 */
 export const handleSchema = z
   .string()
@@ -130,6 +138,14 @@ router.patch(
         // 인스타그램 아이디는 선택. 빈 값/null 이면 지움
         handle: z.union([handleSchema, z.literal("").transform(() => null), z.null()]).optional(),
         profileDone: z.literal(true).optional(),
+        // 생일 (MM-DD). 빈 값/null 이면 지움
+        birthday: z
+          .union([
+            z.string().refine(validMonthDay, "생일 날짜가 올바르지 않아요"),
+            z.literal("").transform(() => null),
+            z.null(),
+          ])
+          .optional(),
         // 프로필 사진: POST /api/uploads/avatar 로 올린 key, null 이면 사진 삭제
         avatarKey: z.string().regex(/^avatars\/[a-z0-9]+\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/).nullable().optional(),
       })

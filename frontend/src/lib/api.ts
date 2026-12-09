@@ -1,5 +1,5 @@
 export type User = {
-  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoLinked: boolean; profileDone: boolean;
+  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoLinked: boolean; profileDone: boolean; birthday: string | null;
 };
 export type AuthResponse = { accessToken: string; refreshToken: string; user: User };
 export type Couple = { id: string; inviteCode: string; startDate: string | null; members: User[] };

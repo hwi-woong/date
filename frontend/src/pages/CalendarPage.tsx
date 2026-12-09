@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, type CalendarDay, type DateEvent, type Post } from "../lib/api";
+import { api, type CalendarDay, type Couple, type DateEvent, type Post } from "../lib/api";
+import { celebrationsOn } from "../lib/celebrations";
+import { HeartOutline } from "../components/Icons";
 import { formatKo, monthGrid, toYm, toYmd, today } from "../lib/date";
 import { Thumb } from "../components/MediaView";
 import EventForm from "../components/EventForm";
@@ -10,6 +12,11 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [days, setDays] = useState<Record<string, CalendarDay>>({});
   const [selected, setSelected] = useState<string | null>(null);
+  const [couple, setCouple] = useState<Couple | null>(null);
+
+  useEffect(() => {
+    api.get<Couple>("/couple").then(setCouple).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     const r = await api.get<{ days: Record<string, CalendarDay> }>(`/calendar?month=${toYm(month)}`);
@@ -22,6 +29,7 @@ export default function CalendarPage() {
 
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
   const t = today();
+  const todays = celebrationsOn(couple, t);
 
   return (
     <div className="page">
@@ -33,6 +41,18 @@ export default function CalendarPage() {
         <button className="icon-btn" onClick={() => shift(1)} aria-label="다음 달">›</button>
       </header>
 
+      {todays.length > 0 && (
+        <section className="celebrate">
+          <HeartOutline size={28} />
+          <div>
+            <strong>
+              {todays.map((c) => (c.kind === "anniv" ? `오늘은 우리 ${c.label}` : `오늘은 ${c.label}`)).join(" · ")}
+            </strong>
+            <span>축하해요! 오늘의 추억을 남겨보세요</span>
+          </div>
+        </section>
+      )}
+
       <div className="cal-grid">
         {"일월화수목금토".split("").map((w, i) => (
           <div key={w} className={`cal-week ${i === 0 ? "sun" : i === 6 ? "sat" : ""}`}>{w}</div>
@@ -41,6 +61,7 @@ export default function CalendarPage() {
           const ymd = toYmd(d);
           const info = days[ymd];
           const out = d.getMonth() !== month.getMonth();
+          const cele = celebrationsOn(couple, ymd);
           return (
             <button
               key={ymd}
@@ -49,7 +70,11 @@ export default function CalendarPage() {
             >
               {info?.thumbnail && <Thumb media={info.thumbnail} />}
               <span className="cal-num">{d.getDate()}</span>
-              {info?.events.length ? <span className="cal-dot">💗</span> : null}
+              {cele.length ? (
+                <span className="cal-tag">{cele.map((c) => c.label).join("·")}</span>
+              ) : info?.events.length ? (
+                <span className="cal-dot">💗</span>
+              ) : null}
               {info && info.postCount > 1 && <span className="cal-badge">{info.postCount}</span>}
             </button>
           );

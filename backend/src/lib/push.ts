@@ -36,15 +36,25 @@ export async function notifyPartner(coupleId: string, actorId: string, build: (a
   if (!pushEnabled) return;
   const users = await prisma.user.findMany({ where: { coupleId }, include: { pushSubscriptions: true } });
   const actor = users.find((u) => u.id === actorId);
-  const payload = JSON.stringify(build(actor?.nickname ?? "연인"));
+  await sendTo(
+    users.filter((u) => u.id !== actorId && !isOnline(coupleId, u.id)).flatMap((u) => u.pushSubscriptions),
+    build(actor?.nickname ?? "연인"),
+  );
+}
 
+/** 특정 사용자들에게 알림 (앱을 보고 있어도 보냄 — 기념일·생일 축하용) */
+export async function notifyUsers(userIds: string[], payload: PushPayload) {
+  if (!pushEnabled || !userIds.length) return;
+  const subs = await prisma.pushSubscription.findMany({ where: { userId: { in: userIds } } });
+  await sendTo(subs, payload);
+}
+
+async function sendTo(subs: { id: string; endpoint: string; p256dh: string; auth: string }[], payload: PushPayload) {
+  const body = JSON.stringify(payload);
   await Promise.all(
-    users
-      .filter((u) => u.id !== actorId && !isOnline(coupleId, u.id))
-      .flatMap((u) => u.pushSubscriptions)
-      .map(async (s) => {
+    subs.map(async (s) => {
         try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
+          await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, {
             TTL: 60 * 60 * 24,
           });
         } catch (e) {
