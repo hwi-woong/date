@@ -9,7 +9,7 @@ backend/   Express + TypeScript + Prisma(PostgreSQL) — REST API
 frontend/  React + Vite + TypeScript — 모바일 우선 웹앱
 ```
 
-사진·영상은 브라우저가 서명된 URL로 저장소(Cloudflare R2, 로컬 개발 시 `backend/uploads`)에 직접 올리고, 조회도 서명된 URL로만 가능합니다.
+사진·영상은 브라우저가 서명된 URL로 저장소에 직접 올리고, 조회도 서명된 URL로만 가능합니다. 저장소는 환경 변수에 따라 자동 선택됩니다: Supabase Storage → Cloudflare R2 → 로컬 디스크(`backend/uploads`) 순.
 
 ## 로컬 실행
 
@@ -32,58 +32,69 @@ npm run dev
 
 ## 배포
 
-| 역할 | 서비스 |
-|---|---|
-| 프론트 | Vercel (`frontend/`) |
-| 백엔드 + DB | Railway (`backend/` + Postgres) |
-| 사진·영상 | Railway 볼륨 (기본) 또는 Cloudflare R2 |
+지금 운영 중인 구성 (모두 무료 플랜):
 
-사진·영상은 기본으로 Railway 볼륨에 저장합니다. 나중에 용량이 커지면 R2 환경 변수만 넣으면 R2로 전환됩니다 (기존 파일은 옮겨야 함).
+| 역할 | 서비스 | 주소 |
+|---|---|---|
+| 프론트 | Vercel (`frontend/`) | https://hilog-three.vercel.app |
+| 백엔드 | Render 웹 서비스 (`backend/`, 싱가포르) | https://hilog-api.onrender.com |
+| DB | Supabase Postgres (싱가포르) | Session pooler로 접속 |
+| 사진·영상 | Supabase Storage (비공개 버킷 `media`) | 서명된 URL로만 접근 |
 
-### 1. (선택) Cloudflare R2
-1. Cloudflare 대시보드 → R2 → 버킷 생성 (예: `hilog-media`, 공개 접근 끔)
-2. 버킷 → 설정 → CORS 정책:
-   ```json
-   [{ "AllowedOrigins": ["https://<vercel-도메인>", "http://localhost:5173"],
-      "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
-   ```
-3. R2 → API 토큰 관리 → 토큰 생성 (권한: 객체 읽기 및 쓰기, 해당 버킷만) → Access Key ID / Secret 복사
-4. 계정 ID는 R2 개요 페이지 오른쪽에 표시
+- **배포 방법**: main에 push하면 Vercel은 자동 배포됩니다. Render는 자동 배포가 연결돼 있지 않아 대시보드에서 **Manual Deploy → Deploy latest commit**을 눌러야 합니다.
+- **서버 잠들기 방지**: Render 무료 서버는 15분 동안 요청이 없으면 잠들어 첫 요청이 50초 정도 느려집니다. `.github/workflows/keep-awake.yml`이 10분마다 `/api/health`를 호출해 깨워 둡니다.
+- **업로드 한도**: Supabase 무료 플랜 제한으로 사진 30MB, 동영상 50MB까지.
+- **상태 확인**: `GET /api/health` → `{"ok":true,"storage":"supabase"}`
 
-### 2. Railway (백엔드)
-1. New Project → Deploy from GitHub repo → 이 레포 선택
-2. 서비스 Settings → Root Directory: `backend` (빌드/시작 명령은 `backend/railway.json`)
-3. `+ New` → Database → PostgreSQL 추가
-4. 백엔드 서비스 → Settings → Volumes → 볼륨 추가, 마운트 경로 `/data`
-5. 백엔드 서비스 Variables:
-   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
-   - `JWT_SECRET` = 랜덤 긴 문자열
-   - `CLIENT_ORIGIN` = `https://<vercel-도메인>`
-   - `PUBLIC_API_URL` = Railway 도메인 (볼륨 저장 시 사진 주소에 사용)
-   - `UPLOAD_DIR` = `/data/uploads` (볼륨 경로)
-   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` = 휴대폰 알림용 키. `cd backend && npx web-push generate-vapid-keys`로 만들기
-   - (R2 사용 시) `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
-   - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` = `https://<vercel-도메인>/auth/kakao/callback`
-6. Settings → Networking → Generate Domain → 주소 복사 (예: `https://hilog-api.up.railway.app`)
-7. 배포 시 `prisma migrate deploy`로 DB 테이블이 자동 생성됩니다. `/api/health`에서 저장소 종류 확인
+### 1. Supabase (DB + 저장소)
+1. 새 프로젝트 생성 (Region: Singapore). DB 비밀번호는 영문·숫자로만 (특수문자는 URL에서 깨짐)
+2. Storage → New bucket → 이름 `media`, Public 끔, 파일 크기 제한 50MB
+3. Connect → **Session pooler** 연결 문자열 복사 (Render는 IPv6 직접 연결이 안 되므로 pooler 사용)
+   `postgresql://postgres.<프로젝트ref>:<DB비밀번호>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres`
+4. Project Settings → API Keys → **secret** 키(`sb_secret_...`) 복사 (예전 `service_role` 키도 가능)
+
+### 2. Render (백엔드)
+1. New → Web Service → Public Git Repository에 이 레포 주소 입력
+2. Root Directory `backend`, Region Singapore, Instance Free
+3. Build Command `npm install && npm run build`, Start Command `npm start` (`prisma migrate deploy` 후 서버 시작 → DB 테이블 자동 생성)
+4. Environment Variables:
+   - `DATABASE_URL` = 위 Session pooler 문자열
+   - `JWT_SECRET` = 랜덤 긴 문자열 (휴대폰 알림 키도 이 값에서 자동으로 만들어짐)
+   - `CLIENT_ORIGIN` = `https://hilog-three.vercel.app`
+   - `SUPABASE_URL` = `https://<프로젝트ref>.supabase.co`
+   - `SUPABASE_SERVICE_ROLE_KEY` = Supabase secret 키
+   - `SUPABASE_BUCKET` = `media`
+   - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI` = `https://hilog-three.vercel.app/auth/kakao/callback`
+   - (선택) `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` — 따로 넣으면 `JWT_SECRET` 대신 이 키로 알림 전송. 바꾸면 기존 알림 구독은 다시 켜야 함
 
 ### 3. Vercel (프론트)
-1. Add New → Project → 이 레포 Import
-2. Root Directory: `frontend` (Framework: Vite 자동 인식)
-3. Environment Variables: `VITE_API_URL` = Railway 주소
-4. 배포 후 Vercel 도메인을 Railway `CLIENT_ORIGIN`, (R2 사용 시) R2 CORS, 카카오 콘솔(사이트 도메인·Redirect URI)에 등록
+1. Add New → Project → 이 레포 Import, Root Directory `frontend` (Vite 자동 인식)
+2. Environment Variables: `VITE_API_URL` = `https://hilog-api.onrender.com`
+3. 값을 바꾸면 다시 배포해야 반영됩니다 (빌드할 때 코드에 들어감)
+
+### (선택) Cloudflare R2로 저장소 바꾸기
+Supabase 변수를 빼고 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`을 넣으면 R2를 씁니다 (동영상 500MB까지). 버킷 CORS에 Vercel 도메인의 `GET`, `PUT`과 `Content-Type` 헤더를 허용하세요. 기존 파일은 직접 옮겨야 합니다.
 
 ## 카카오 설정 (로그인 + 장소 검색)
 
-1. https://developers.kakao.com → 내 애플리케이션 → 애플리케이션 추가
-2. 앱 설정 → 플랫폼 → Web 사이트 도메인에 `http://localhost:5173` 등록
-3. 카카오 로그인 → 활성화 ON, Redirect URI에 `http://localhost:5173/auth/kakao/callback` 등록
-4. 동의항목 → 닉네임·프로필 사진 설정
-5. `backend/.env`에 `KAKAO_REST_API_KEY` (앱 키 → REST API 키) 입력, 보안 → Client Secret을 켰다면 `KAKAO_CLIENT_SECRET`도 입력
+https://developers.kakao.com 앱 `hilog` 기준:
 
-> 같은 REST API 키로 장소 검색(카카오 로컬 API)도 동작합니다. 키가 없으면 장소는 이름만 직접 입력돼요.
+1. 앱 생성 (대표 도메인 `https://hilog-three.vercel.app`)
+2. 제품 설정 → 카카오 로그인 → 사용 설정 ON
+3. 앱 → 플랫폼 키 → REST API 키 → 카카오 로그인 리다이렉트 URI에 등록
+   - `https://hilog-three.vercel.app/auth/kakao/callback`
+   - `http://localhost:5173/auth/kakao/callback` (로컬 개발)
+4. 같은 화면 아래 클라이언트 시크릿 → 카카오 로그인 코드가 `KAKAO_CLIENT_SECRET`
+5. 카카오 로그인 → 동의항목: 닉네임·프로필 사진 (선택 동의)
+6. 제품 설정 → 카카오맵 → 사용 설정 ON (장소 검색용)
+7. REST API 키는 `KAKAO_REST_API_KEY` — 로그인과 장소 검색(카카오 로컬 API)에 같이 쓰입니다. 키가 없으면 장소는 이름만 직접 입력돼요.
 
 > 인스타그램 계정 자체로 로그인(OAuth)은 비즈니스/크리에이터 계정만 가능해서, 아이디만 로그인 ID로 사용합니다.
+
+## 휴대폰에 설치하기
+
+- **아이폰**: Safari로 https://hilog-three.vercel.app 접속 → 공유 버튼 → **홈 화면에 추가**. 휴대폰 알림은 홈 화면의 hilog로 열어야 켤 수 있어요 (iOS 16.4 이상)
+- **안드로이드**: Chrome으로 접속 → 메뉴(⋮) → **홈 화면에 추가** 또는 **앱 설치**
 
 ## 기능 (MVP)
 
