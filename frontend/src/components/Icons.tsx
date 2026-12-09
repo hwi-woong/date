@@ -89,3 +89,22 @@ export function SendArrow({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** 말풍선 (댓글) */
+export function CommentIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.5L3.5 20.5l1.4-4.5a8.4 8.4 0 1 1 15.6-4.4Z" />
+    </svg>
+  );
+}
+
+/** 공유 (네모에서 위로 나가는 화살표) */
+export function ShareIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />
+      <path d="M8 10.5H6.5A2.5 2.5 0 0 0 4 13v5.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V13a2.5 2.5 0 0 0-2.5-2.5H16" />
+    </svg>
+  );
+}

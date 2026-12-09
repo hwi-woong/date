@@ -5,7 +5,7 @@ import { formatKo, timeAgo } from "../lib/date";
 import MediaCarousel from "./MediaView";
 import Avatar from "./Avatar";
 import PlaceLink from "./PlaceLink";
-import { PaperPlane } from "./Icons";
+import { CommentIcon, HeartOutline, PaperPlane, ShareIcon } from "./Icons";
 
 export default function PostCard({ post, onChange }: { post: Post; onChange?: (p: Post) => void }) {
   const [p, setP] = useState(post);
@@ -60,17 +60,17 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
       <MediaCarousel media={p.media} />
       <div className="post-actions">
         <button className={`icon-btn ${p.likedByMe ? "liked" : ""}`} onClick={toggleLike} aria-label="좋아요">
-          {p.likedByMe ? "❤️" : "🤍"}
+          <HeartOutline size={24} />
         </button>
         <Link to={`/posts/${p.id}`} className="icon-btn" aria-label="댓글">
-          💬
+          <CommentIcon size={23} />
         </Link>
         <button className="icon-btn plane" onClick={sendToDm} aria-label="연인에게 DM으로 보내기">
           <PaperPlane size={22} />
         </button>
         {sentToDm && <span className="small muted">DM으로 보냈어요</span>}
         <button className="icon-btn" onClick={share} aria-label="인스타그램 등으로 공유">
-          📤
+          <ShareIcon size={23} />
         </button>
         {p.event && <span className="chip">📅 {p.event.title}</span>}
       </div>

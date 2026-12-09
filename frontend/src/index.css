@@ -355,3 +355,10 @@ textarea { resize: vertical; }
 .comment-form { align-items: center; }
 .comment-form input { flex: 1; min-width: 0; width: auto; font-size: 16px; }
 .comment-form .link-btn { flex: none; white-space: nowrap; padding: 8px 10px; }
+
+/* 게시물 아래 선 아이콘 (좋아요·댓글·DM·공유) */
+.post-actions .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 6px; color: var(--text); }
+.post-actions .icon-btn.liked { color: #ff3040; }
+.post-actions .icon-btn.liked svg { fill: currentColor; }
+.post-actions .icon-btn:active svg { transform: scale(0.88); }
+.post-actions .icon-btn svg { transition: transform 0.12s; }
