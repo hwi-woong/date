@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type Couple, type Message, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -6,6 +6,7 @@ import { useRealtime } from "../lib/realtime";
 import { uploadMedia } from "../lib/upload";
 import Avatar from "../components/Avatar";
 import { CameraIcon, SendArrow } from "../components/Icons";
+import { useChatInput } from "../lib/useChatInput";
 
 const PAGE = 30;
 
@@ -29,7 +30,6 @@ export default function DmPage() {
   const [partner, setPartner] = useState<User | null | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMore, setHasMore] = useState(false);
-  const [text, setText] = useState("");
   const [sending, setSending] = useState<number | null>(null); // 업로드 진행률
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -125,18 +125,14 @@ export default function DmPage() {
     setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
   };
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    setText("");
+  const { text, setText, submit, inputProps } = useChatInput(async (t) => {
     try {
       await send({ text: t });
     } catch (err) {
       setText(t);
       setError((err as Error).message);
     }
-  };
+  });
 
   const sendFile = async (file: File | undefined) => {
     if (!file) return;
@@ -240,8 +236,7 @@ export default function DmPage() {
           <input
             className="dm-input"
             placeholder="메시지 보내기…"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
+            {...inputProps}
             maxLength={2000}
             enterKeyHint="send"
           />

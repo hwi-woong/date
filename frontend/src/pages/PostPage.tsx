@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, type Comment, type Post } from "../lib/api";
+import { useChatInput } from "../lib/useChatInput";
 import { useAuth } from "../lib/auth";
 import { timeAgo } from "../lib/date";
 import PostCard from "../components/PostCard";
@@ -12,7 +13,6 @@ export default function PostPage() {
   const navigate = useNavigate();
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
-  const [text, setText] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -24,13 +24,14 @@ export default function PostPage() {
       .catch((e) => setError(e.message));
   }, [id]);
 
-  const addComment = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    const c = await api.post<Comment>(`/posts/${id}/comments`, { content: text.trim() });
-    setComments((prev) => [...prev, c]);
-    setText("");
-  };
+  const { text, setText, submit: addComment, inputProps } = useChatInput(async (content) => {
+    try {
+      const c = await api.post<Comment>(`/posts/${id}/comments`, { content });
+      setComments((prev) => [...prev, c]);
+    } catch {
+      setText(content);
+    }
+  });
 
   const delComment = async (c: Comment) => {
     await api.del(`/posts/${id}/comments/${c.id}`);
@@ -68,7 +69,7 @@ export default function PostPage() {
           </div>
         ))}
         <form className="comment-form" onSubmit={addComment}>
-          <input placeholder="댓글 달기…" value={text} onChange={(e) => setText(e.target.value)} />
+          <input placeholder="댓글 달기…" {...inputProps} maxLength={1000} enterKeyHint="send" />
           <button className="link-btn" disabled={!text.trim()}>게시</button>
         </form>
       </section>
