@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { useRealtime } from "../lib/realtime";
 import { uploadMedia } from "../lib/upload";
 import Avatar from "../components/Avatar";
+import { CameraIcon, SendArrow } from "../components/Icons";
 
 const PAGE = 30;
 
@@ -233,11 +234,20 @@ export default function DmPage() {
       {partner && (
         <form className="dm-composer" onSubmit={submit}>
           <button type="button" className="dm-photo" onClick={() => fileRef.current?.click()} disabled={sending !== null} aria-label="사진·동영상 보내기">
-            📷
+            <CameraIcon size={20} />
           </button>
           <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={(e) => sendFile(e.target.files?.[0])} />
-          <input placeholder="메시지 보내기…" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
-          {text.trim() && <button className="link-btn">보내기</button>}
+          <input
+            className="dm-input"
+            placeholder="메시지 보내기…"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
+            enterKeyHint="send"
+          />
+          <button className={`dm-send ${text.trim() ? "ready" : ""}`} disabled={!text.trim()} aria-label="보내기">
+            <SendArrow size={18} />
+          </button>
         </form>
       )}
       {error && <p className="error dm-error">{error}</p>}

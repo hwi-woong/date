@@ -70,3 +70,22 @@ export function BellIcon({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** 카메라 (사진 보내기) */
+export function CameraIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.5-2h5.6l1.5 2h1.2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
+      <circle cx="12" cy="12.8" r="3.6" />
+    </svg>
+  );
+}
+
+/** 위쪽 화살표 (보내기) */
+export function SendArrow({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} strokeWidth={2.4} aria-hidden>
+      <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+    </svg>
+  );
+}
