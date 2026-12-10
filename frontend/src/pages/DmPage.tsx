@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth";
 import { useRealtime } from "../lib/realtime";
 import { uploadMedia } from "../lib/upload";
 import Avatar from "../components/Avatar";
-import { CameraIcon, SendArrow } from "../components/Icons";
+import { CameraIcon, PhoneIcon, SendArrow } from "../components/Icons";
 import { useChatInput } from "../lib/useChatInput";
 
 const PAGE = 30;
@@ -160,7 +160,6 @@ export default function DmPage() {
     setMessages((prev) => prev.filter((x) => x.id !== m.id));
   };
 
-  const lastMine = [...messages].reverse().find((m) => m.senderId === user?.id);
 
   return (
     <div className="dm">
@@ -171,6 +170,21 @@ export default function DmPage() {
           <strong>{partner?.nickname ?? "우리 대화"}</strong>
           {partner?.handle && <span className="muted small">@{partner.handle}</span>}
         </div>
+        {partner &&
+          (partner.phone ? (
+            <a className="icon-btn dm-call" href={`tel:${partner.phone}`} aria-label={`${partner.nickname}님에게 전화하기`}>
+              <PhoneIcon size={24} />
+            </a>
+          ) : (
+            <button
+              className="icon-btn dm-call off"
+              onClick={() => alert(`${partner.nickname}님이 아직 전화번호를 입력하지 않았어요.
+프로필 편집에서 전화번호를 넣으면 여기서 바로 전화할 수 있어요.`)}
+              aria-label="전화하기 (번호 없음)"
+            >
+              <PhoneIcon size={24} />
+            </button>
+          ))}
       </header>
 
       <div
@@ -211,6 +225,7 @@ export default function DmPage() {
                     setSelected(selected === m.id ? null : m.id);
                   }}
                 >
+                  {mine && !m.readAt && <span className="dm-unread">1</span>}
                   <Bubble m={m} mine={mine} />
                   {m.hearted && <span className="bubble-heart">❤️</span>}
                 </div>
@@ -220,7 +235,6 @@ export default function DmPage() {
                   <button className="link-btn danger small" onClick={() => unsend(m)}>보내기 취소</button>
                 </div>
               )}
-              {m === lastMine && m.readAt && <div className="dm-seen">읽음</div>}
             </div>
           );
         })}

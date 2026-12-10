@@ -108,3 +108,12 @@ export function ShareIcon({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** 전화기 (통화) */
+export function PhoneIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M8.6 3.5H6A2.5 2.5 0 0 0 3.5 6.2c.4 7.6 6.7 13.9 14.3 14.3A2.5 2.5 0 0 0 20.5 18v-2.6a1.5 1.5 0 0 0-1.1-1.4l-3-.9a1.5 1.5 0 0 0-1.6.5l-.9 1.2a11.3 11.3 0 0 1-5.7-5.7l1.2-.9a1.5 1.5 0 0 0 .5-1.6l-.9-3a1.5 1.5 0 0 0-1.4-1.1Z" />
+    </svg>
+  );
+}

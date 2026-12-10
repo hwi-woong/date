@@ -146,6 +146,17 @@ router.patch(
             z.null(),
           ])
           .optional(),
+        // 휴대폰 번호 (선택): 하이픈·공백 허용, 숫자만 저장. 빈 값/null 이면 지움
+        phone: z
+          .union([
+            z
+              .string()
+              .transform((s) => s.replace(/[\s-]/g, ""))
+              .refine((s) => /^\+?\d{9,15}$/.test(s), "전화번호를 확인해주세요"),
+            z.literal("").transform(() => null),
+            z.null(),
+          ])
+          .optional(),
         // 프로필 사진: POST /api/uploads/avatar 로 올린 key, null 이면 사진 삭제
         avatarKey: z.string().regex(/^avatars\/[a-z0-9]+\/[a-f0-9]{24}\.(jpg|png|webp|gif)$/).nullable().optional(),
       })

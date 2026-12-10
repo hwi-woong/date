@@ -22,7 +22,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 }
 
 export const publicUser = (u: {
-  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoId: string | null; profileDone: boolean; birthday: string | null;
+  id: string; handle: string | null; nickname: string; avatarUrl: string | null; coupleId: string | null; kakaoId: string | null; profileDone: boolean; birthday: string | null; phone: string | null;
 }) => ({
   id: u.id,
   handle: u.handle,
@@ -32,4 +32,5 @@ export const publicUser = (u: {
   kakaoLinked: Boolean(u.kakaoId),
   profileDone: u.profileDone,
   birthday: u.birthday,
+  phone: u.phone, // 본인과 연인에게만 내려감 (/auth/me, /couple)
 });

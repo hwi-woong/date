@@ -14,6 +14,7 @@ export default function ProfileEditPage() {
   const [nickname, setNickname] = useState(user?.nickname ?? "");
   const [handle, setHandle] = useState(user?.handle ?? "");
   const [birthday, setBirthday] = useState(user?.birthday ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -52,7 +53,7 @@ export default function ProfileEditPage() {
     if (birthday.includes("00")) return setError("생일은 월과 일을 모두 골라주세요");
     setSaving(true);
     try {
-      setUser(await api.patch<User>("/auth/me", { nickname, handle: handle || null, birthday: birthday || null }));
+      setUser(await api.patch<User>("/auth/me", { nickname, handle: handle || null, birthday: birthday || null, phone: phone.trim() || null }));
       navigate("/me");
     } catch (err) {
       setError((err as Error).message);
@@ -106,6 +107,18 @@ export default function ProfileEditPage() {
         <label className="field">
           <span>생일 (선택) · 생일에 축하 알림을 보내드려요</span>
           <BirthdayInput value={birthday} onChange={setBirthday} />
+        </label>
+        <label className="field">
+          <span>전화번호 (선택) · 연인에게만 보이고, DM에서 바로 전화할 수 있어요</span>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="010-1234-5678"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            maxLength={20}
+          />
         </label>
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={saving}>{saving ? "저장 중…" : "저장"}</button>
