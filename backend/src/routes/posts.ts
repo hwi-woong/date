@@ -1,10 +1,12 @@
 import { Router } from "express";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
-import { storage, withUrls } from "../lib/storage.js";
+import { storage } from "../lib/storage.js";
+import { mediaPreview, mediaView, signMedia, signPreviews, thumbnailKey, thumbnailSelect } from "../lib/media.js";
 import { publish } from "../lib/realtime.js";
 import { notifyLater } from "../lib/push.js";
 import { captionTags, cleanTag, normalizeTags } from "../lib/tags.js";
@@ -24,13 +26,34 @@ const postInclude = (userId: string) => ({
 
 type PostRow = Awaited<ReturnType<typeof prisma.post.findFirstOrThrow<{ include: ReturnType<typeof postInclude> }>>>;
 
-const toView = async ({ likes, _count, media, ...p }: PostRow) => ({
-  ...p,
-  media: await withUrls(media),
-  likedByMe: likes.length > 0,
-  likeCount: _count.likes,
-  commentCount: _count.comments,
-});
+async function toViews(posts: PostRow[]) {
+  const urls = await signMedia(posts.flatMap((p) => p.media));
+  return posts.map(({ likes, _count, media, ...p }) => ({
+    ...p,
+    media: media.map((m) => mediaView(m, urls)),
+    likedByMe: likes.length > 0,
+    likeCount: _count.likes,
+    commentCount: _count.comments,
+  }));
+}
+
+async function toView(post: PostRow) {
+  return (await toViews([post]))[0];
+}
+
+const firstMedium = {
+  orderBy: { order: "asc" }, take: 1, select: thumbnailSelect,
+} as const;
+const gridSelect = { id: true, media: firstMedium, _count: { select: { media: true } } } as const;
+type GridRow = Prisma.PostGetPayload<{ select: typeof gridSelect }>;
+
+async function toGrid(posts: GridRow[]) {
+  const urls = await signPreviews(posts.flatMap((p) => p.media));
+  return posts.map(({ id, media, _count }) => {
+    const cover = media[0] && mediaPreview(media[0], urls);
+    return { id, media: cover ? [cover] : [], mediaCount: _count.media };
+  });
+}
 
 // GET /api/posts?month=2026-12 | ?date=2026-12-08 | ?eventId=... | ?cursor=...
 router.get(
@@ -43,10 +66,11 @@ router.get(
         eventId: z.string().optional(),
         cursor: z.string().optional(),
         limit: z.coerce.number().int().min(1).max(50).default(12),
+        view: z.literal("grid").optional(),
       })
       .parse(req.query);
 
-    const posts = await prisma.post.findMany({
+    const args = {
       where: {
         coupleId: req.coupleId!,
         ...(q.date ? { date: q.date } : q.month ? { date: { startsWith: q.month } } : {}),
@@ -55,11 +79,14 @@ router.get(
       orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
       take: q.limit + 1,
       ...(q.cursor ? { cursor: { id: q.cursor }, skip: 0 } : {}),
-      include: postInclude(req.userId!),
-    });
-    const hasMore = posts.length > q.limit;
-    const items = await Promise.all(posts.slice(0, q.limit).map(toView));
-    res.json({ items, nextCursor: hasMore ? posts[q.limit].id : null });
+    } satisfies Prisma.PostFindManyArgs;
+    if (q.view === "grid") {
+      const posts = await prisma.post.findMany({ ...args, select: gridSelect });
+      res.json({ items: await toGrid(posts.slice(0, q.limit)), nextCursor: posts[q.limit]?.id ?? null });
+      return;
+    }
+    const posts = await prisma.post.findMany({ ...args, include: postInclude(req.userId!) });
+    res.json({ items: await toViews(posts.slice(0, q.limit)), nextCursor: posts[q.limit]?.id ?? null });
   }),
 );
 
@@ -92,7 +119,7 @@ router.get(
       prisma.post.findMany({
         where: { coupleId: req.coupleId!, lat: { not: null }, lng: { not: null } },
         orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        select: { id: true, date: true, location: true, address: true, lat: true, lng: true, placeId: true, media: { orderBy: { order: "asc" }, take: 1 } },
+        select: { id: true, date: true, location: true, address: true, lat: true, lng: true, placeId: true, media: firstMedium },
       }),
       prisma.dateEvent.findMany({
         where: { coupleId: req.coupleId!, lat: { not: null }, lng: { not: null } },
@@ -100,13 +127,9 @@ router.get(
         select: { id: true, title: true, date: true, location: true, address: true, lat: true, lng: true },
       }),
     ]);
+    const urls = await signPreviews(posts.flatMap((p) => p.media));
     res.json({
-      posts: await Promise.all(
-        posts.map(async ({ media, ...p }) => ({
-          ...p,
-          thumb: media[0] ? { url: await storage.viewUrl(media[0].key), type: media[0].type } : null,
-        })),
-      ),
+      posts: posts.map(({ media, ...p }) => ({ ...p, thumb: media[0] ? mediaPreview(media[0], urls) : null })),
       events,
     });
   }),
@@ -116,11 +139,14 @@ router.get(
 router.get(
   "/search",
   wrap(async (req, res) => {
-    const q = z.object({ q: z.string().trim().min(1).max(50) }).parse(req.query).q;
+    const { q, view } = z.object({
+      q: z.string().trim().min(1).max(50),
+      view: z.literal("grid").optional(),
+    }).parse(req.query);
     const tagOnly = q.startsWith("#");
     const tag = cleanTag(q);
     const words = q.replace(/^#+/, "").trim();
-    const posts = await prisma.post.findMany({
+    const args = {
       where: {
         coupleId: req.coupleId!,
         OR: tagOnly
@@ -134,9 +160,14 @@ router.get(
       },
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       take: 60,
-      include: postInclude(req.userId!),
-    });
-    res.json({ items: await Promise.all(posts.map(toView)) });
+    } satisfies Prisma.PostFindManyArgs;
+    if (view === "grid") {
+      const posts = await prisma.post.findMany({ ...args, select: gridSelect });
+      res.json({ items: await toGrid(posts) });
+      return;
+    }
+    const posts = await prisma.post.findMany({ ...args, include: postInclude(req.userId!) });
+    res.json({ items: await toViews(posts) });
   }),
 );
 
@@ -152,7 +183,9 @@ router.post(
         eventId: z.string().optional(),
         ...placeFields,
         media: z
-          .array(z.object({ key: z.string().max(300), type: z.enum(["image", "video"]) }))
+          .array(z.object({
+            key: z.string().max(300), type: z.enum(["image", "video"]), hasThumbnail: z.boolean().optional(),
+          }))
           .min(1, "사진이나 동영상을 1개 이상 올려주세요")
           .max(10),
       })
@@ -179,7 +212,7 @@ router.post(
         lng: body.lng ?? null,
         placeId: body.placeId ?? null,
         eventId: body.eventId || null,
-        media: { create: body.media.map((m, i) => ({ key: m.key, type: m.type, order: i })) },
+        media: { create: body.media.map((m, i) => ({ ...m, order: i })) },
       },
       include: postInclude(req.userId!),
     });
@@ -250,7 +283,7 @@ router.delete(
     const media = await prisma.media.findMany({ where: { postId: post.id } });
     await prisma.post.delete({ where: { id: post.id } });
     // 저장소 정리 실패는 게시물 삭제를 막지 않음
-    await Promise.allSettled(media.map((m) => storage.remove(m.key)));
+    await Promise.allSettled(media.flatMap((m) => [storage.remove(m.key), storage.remove(thumbnailKey(m.key))]));
     res.status(204).end();
   }),
 );

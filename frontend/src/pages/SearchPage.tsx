@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { api, type Post } from "../lib/api";
+import { api, type PostGridItem } from "../lib/api";
 import { type Suggest } from "../lib/tags";
 import { Thumb } from "../components/MediaView";
 import { PinIcon, SearchIcon } from "../components/Icons";
@@ -11,7 +11,7 @@ export default function SearchPage() {
   const q = params.get("q") ?? "";
   const [text, setText] = useState(q);
   const [suggest, setSuggest] = useState<Suggest | null>(null);
-  const [results, setResults] = useState<Post[] | null>(null);
+  const [results, setResults] = useState<PostGridItem[] | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export default function SearchPage() {
     if (!q.trim()) return setResults(null);
     setLoading(true);
     api
-      .get<{ items: Post[] }>(`/posts/search?q=${encodeURIComponent(q.trim())}`)
+      .get<{ items: PostGridItem[] }>(`/posts/search?q=${encodeURIComponent(q.trim())}&view=grid`)
       .then((r) => setResults(r.items))
       .catch(() => setResults([]))
       .finally(() => setLoading(false));
@@ -97,12 +97,15 @@ export default function SearchPage() {
           </h3>
           {results && results.length === 0 && !loading && <p className="muted center">찾는 추억이 없어요</p>}
           <div className="search-grid">
-            {results?.map((p) => (
-              <Link key={p.id} to={`/posts/${p.id}`} className="search-item">
-                <Thumb media={p.media[0]} />
-                {p.media.length > 1 && <span className="multi">{p.media.length}</span>}
-              </Link>
-            ))}
+            {results?.map((p) => {
+              const count = p.mediaCount ?? p.media.length;
+              return (
+                <Link key={p.id} to={`/posts/${p.id}`} className="search-item">
+                  <Thumb media={p.media[0]} />
+                  {count > 1 && <span className="multi">{count}</span>}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

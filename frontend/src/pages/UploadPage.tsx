@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, type DateEvent, type PlaceFields, type Post } from "../lib/api";
 import { uploadMedia } from "../lib/upload";
@@ -13,6 +13,7 @@ export default function UploadPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [files, setFiles] = useState<Preview[]>([]);
+  const previewUrls = useRef(new Set<string>());
   const [date, setDate] = useState(params.get("date") ?? today());
   const [eventId, setEventId] = useState(params.get("eventId") ?? "");
   const [caption, setCaption] = useState("");
@@ -32,15 +33,26 @@ export default function UploadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
 
-  useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
 
   const pick = (list: FileList | null) => {
     if (!list) return;
-    const next = Array.from(list).map((file) => ({ file, url: URL.createObjectURL(file), video: file.type.startsWith("video/") }));
-    setFiles((prev) => [...prev, ...next].slice(0, 10));
+    const next = Array.from(list).slice(0, 10 - files.length).map((file) => {
+      const url = URL.createObjectURL(file);
+      previewUrls.current.add(url);
+      return { file, url, video: file.type.startsWith("video/") };
+    });
+    setFiles((prev) => [...prev, ...next]);
   };
 
-  const removeAt = (i: number) => setFiles((prev) => prev.filter((_, idx) => idx !== i));
+  const remove = (url: string) => {
+    URL.revokeObjectURL(url);
+    previewUrls.current.delete(url);
+    setFiles((prev) => prev.filter((file) => file.url !== url));
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,7 +61,7 @@ export default function UploadPage() {
     setProgress(0);
     try {
       // 1) 저장소에 직접 업로드 → 2) 게시물 생성
-      const media = await uploadMedia(files.map((f) => f.file), setProgress);
+      const media = await uploadMedia(files.map((f) => f.file), setProgress, true);
       const post = await api.post<Post>("/posts", {
         date,
         caption: caption || undefined,
@@ -70,10 +82,10 @@ export default function UploadPage() {
       <h2 className="page-title">추억 올리기</h2>
 
       <div className="upload-grid">
-        {files.map((f, i) => (
+        {files.map((f) => (
           <div className="upload-item" key={f.url}>
             {f.video ? <video src={f.url} muted /> : <img src={f.url} alt="" />}
-            <button type="button" className="remove" onClick={() => removeAt(i)}>✕</button>
+            <button type="button" className="remove" onClick={() => remove(f.url)}>✕</button>
           </div>
         ))}
         {files.length < 10 && (
@@ -117,7 +129,7 @@ export default function UploadPage() {
 
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={progress !== null}>
-        {progress !== null ? `올리는 중… ${progress}%` : "공유하기"}
+        {progress === 0 ? "미디어 준비 중…" : progress === null ? "공유하기" : `올리는 중… ${progress}%`}
       </button>
     </form>
   );

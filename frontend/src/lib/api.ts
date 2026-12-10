@@ -16,20 +16,23 @@ export type DateEvent = PlaceFields & {
   id: string; title: string; date: string; time: string | null; memo: string | null;
   _count?: { posts: number };
 };
-export type Media = { id: string; url: string; type: "image" | "video"; order: number };
+export type MediaPreview = { url: string; type: string; sourceType?: string };
+export type Media = { id: string; url: string; type: "image" | "video"; order: number; posterUrl?: string };
 export type Post = PlaceFields & {
   id: string; date: string; caption: string | null; tags: string[]; createdAt: string;
   author: { id: string; nickname: string; avatarUrl: string | null };
   event: { id: string; title: string } | null;
   media: Media[]; likedByMe: boolean; likeCount: number; commentCount: number;
 };
+// mediaCount는 기존 백엔드와 함께 배포될 때를 위해 선택 필드로 둔다.
+export type PostGridItem = { id: string; media: MediaPreview[]; mediaCount?: number };
 export type Comment = { id: string; content: string; createdAt: string; author: Post["author"] };
 export type CalendarDay = {
   events: Pick<DateEvent, "id" | "title" | "date" | "time" | "location" | "placeId" | "lat" | "lng">[];
   postCount: number;
-  thumbnail: { url: string; type: string } | null;
+  thumbnail: MediaPreview | null;
   /** 그날 사진 최대 4장 (칸을 나눠 표시) */
-  thumbnails?: { url: string; type: string }[];
+  thumbnails?: MediaPreview[];
 };
 
 /** 백엔드 주소. 개발 중에는 비워두고 vite 프록시 사용, 배포 시 VITE_API_URL 설정 */
@@ -138,7 +141,7 @@ export type Message = {
   senderId: string;
   text: string | null;
   media: { url: string; type: "image" | "video" } | null;
-  post: { id: string; caption: string | null; date: string; thumb: { url: string; type: string } | null } | null;
+  post: { id: string; caption: string | null; date: string; thumb: MediaPreview | null } | null;
   hearted: boolean;
   readAt: string | null;
   createdAt: string;

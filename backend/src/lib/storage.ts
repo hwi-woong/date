@@ -23,6 +23,7 @@ export interface Storage {
   readonly kind: "supabase" | "r2" | "local";
   presignUpload(key: string, contentType: string, size: number): Promise<string>;
   viewUrl(key: string): Promise<string>;
+  viewUrls?(keys: string[]): Promise<Map<string, string>>;
   remove(key: string): Promise<void>;
 }
 
@@ -37,14 +38,25 @@ function supabaseStorage(): Storage {
     "content-type": "application/json",
     ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}),
   };
-  const call = async (method: string, p: string, body?: unknown) => {
+  const call = async <T = Record<string, string>>(method: string, p: string, body?: unknown): Promise<T> => {
     const r = await fetch(base + p, { method, headers, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error(`storage ${r.status}: ${await r.text()}`);
-    return r.json() as Promise<Record<string, string>>;
+    return r.json() as Promise<T>;
   };
   const enc = (key: string) => key.split("/").map(encodeURIComponent).join("/");
   // 같은 6시간 창 안에서는 같은 URL을 돌려줘 브라우저 캐시가 먹도록
   const cache = new Map<string, { url: string; until: number }>();
+  const expiresIn = (2 * WINDOW_MS) / 1000;
+  const cachedUrl = (key: string) => {
+    const hit = cache.get(key);
+    return hit && Date.now() < hit.until ? hit.url : undefined;
+  };
+  const remember = (key: string, signedURL: string) => {
+    const url = base + signedURL;
+    if (cache.size >= 5000) cache.clear();
+    cache.set(key, { url, until: windowStart() + WINDOW_MS });
+    return url;
+  };
   return {
     kind: "supabase",
     presignUpload: async (key) => {
@@ -53,13 +65,30 @@ function supabaseStorage(): Storage {
       return base + url;
     },
     viewUrl: async (key) => {
-      const hit = cache.get(key);
-      if (hit && Date.now() < hit.until) return hit.url;
-      const { signedURL } = await call("POST", `/object/sign/${bucket}/${enc(key)}`, { expiresIn: (2 * WINDOW_MS) / 1000 });
-      const url = base + signedURL;
-      if (cache.size > 5000) cache.clear();
-      cache.set(key, { url, until: windowStart() + WINDOW_MS });
-      return url;
+      const hit = cachedUrl(key);
+      if (hit) return hit;
+      const { signedURL } = await call("POST", `/object/sign/${bucket}/${enc(key)}`, { expiresIn });
+      return remember(key, signedURL);
+    },
+    viewUrls: async (keys) => {
+      const urls = new Map<string, string>();
+      const missing = keys.filter((key) => {
+        const url = cachedUrl(key);
+        if (url) urls.set(key, url);
+        return !url;
+      });
+      const requests = [];
+      const batchSize = 100;
+      for (let i = 0; i < missing.length; i += batchSize) {
+        const paths = missing.slice(i, i + batchSize);
+        requests.push(call<{ path: string; signedURL?: string }[]>("POST", `/object/sign/${bucket}`, { expiresIn, paths }));
+      }
+      for (const batch of await Promise.all(requests)) {
+        for (const { path, signedURL } of batch) {
+          if (signedURL) urls.set(path, remember(path, signedURL));
+        }
+      }
+      return urls;
     },
     remove: async (key) => {
       await call("DELETE", `/object/${bucket}`, { prefixes: [key] });
@@ -143,9 +172,11 @@ export const storage: Storage =
       ? r2Storage()
       : localStorage();
 
-/** DB의 media 행에 조회용 url 붙이기 */
-export async function withUrls<T extends { key: string }>(media: T[]) {
-  return Promise.all(media.map(async ({ key, ...m }) => ({ ...m, url: await storage.viewUrl(key) })));
+export async function viewUrls(keys: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(keys)];
+  if (unique.length === 1) return new Map([[unique[0], await storage.viewUrl(unique[0])]]);
+  if (storage.viewUrls) return storage.viewUrls(unique);
+  return new Map(await Promise.all(unique.map(async (key) => [key, await storage.viewUrl(key)] as const)));
 }
 
 const MB = 1024 * 1024;

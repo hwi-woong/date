@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
-import { storage } from "../lib/storage.js";
+import { mediaPreview, signPreviews, thumbnailSelect, type StoredMedia } from "../lib/media.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -26,30 +26,31 @@ router.get(
       prisma.post.findMany({
         where: { coupleId, date: { startsWith: month } },
         orderBy: { createdAt: "asc" },
-        select: { id: true, date: true, media: { orderBy: { order: "asc" }, take: 4 } },
+        select: { date: true, media: { orderBy: { order: "asc" }, take: 4, select: thumbnailSelect } },
       }),
     ]);
 
-    type Thumb = { url: string; type: string };
+    type Thumb = NonNullable<ReturnType<typeof mediaPreview>>;
     type Day = { events: typeof events; postCount: number; thumbnail: Thumb | null; thumbnails: Thumb[] };
     const days: Record<string, Day> = {};
     const day = (d: string) => (days[d] ??= { events: [], postCount: 0, thumbnail: null, thumbnails: [] });
 
     for (const e of events) day(e.date).events.push(e);
     // 그날 사진 최대 4장 (게시물마다 첫 사진 → 모자라면 같은 게시물의 다음 사진). 사진을 동영상보다 먼저
-    const media: Record<string, { key: string; type: string; rank: number }[]> = {};
+    const media: Record<string, (StoredMedia & { rank: number })[]> = {};
     for (const p of posts) {
       day(p.date).postCount++;
-      p.media.forEach((m, i) => (media[p.date] ??= []).push({ key: m.key, type: m.type, rank: i * 2 + (m.type === "video" ? 1 : 0) }));
+      p.media.forEach((m, i) => (media[p.date] ??= []).push({ ...m, rank: i * 2 + (m.type === "video" ? 1 : 0) }));
     }
-    await Promise.all(
-      Object.entries(media).map(async ([date, list]) => {
-        const picked = list.sort((a, b) => a.rank - b.rank).slice(0, 4);
-        const d = day(date);
-        d.thumbnails = await Promise.all(picked.map(async (m) => ({ url: await storage.viewUrl(m.key), type: m.type })));
-        d.thumbnail = d.thumbnails[0] ?? null;
-      }),
+    const picked = Object.entries(media).map(
+      ([date, list]) => [date, list.sort((a, b) => a.rank - b.rank).slice(0, 4)] as const,
     );
+    const urls = await signPreviews(picked.flatMap(([, items]) => items));
+    for (const [date, items] of picked) {
+      const d = day(date);
+      d.thumbnails = items.map((m) => mediaPreview(m, urls)).filter((m) => m !== null);
+      d.thumbnail = d.thumbnails[0] ?? null;
+    }
     res.json({ month, days });
   }),
 );

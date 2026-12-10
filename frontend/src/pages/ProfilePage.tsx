@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, type Couple, type Post, type User } from "../lib/api";
+import { api, type Couple, type PostGridItem, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { dDay } from "../lib/date";
 import Avatar from "../components/Avatar";
@@ -10,12 +10,12 @@ import { Thumb } from "../components/MediaView";
 export default function ProfilePage() {
   const { user: me } = useAuth();
   const [couple, setCouple] = useState<Couple | null>(null);
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<PostGridItem[]>([]);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     api.get<Couple>("/couple").then(setCouple);
-    api.get<{ items: Post[] }>("/posts?limit=50").then((r) => setPosts(r.items));
+    api.get<{ items: PostGridItem[] }>("/posts?limit=50&view=grid").then((r) => setPosts(r.items));
   }, []);
 
   const [startInput, setStartInput] = useState("");
@@ -75,7 +75,7 @@ export default function ProfilePage() {
         )}
         <div className="stats">
           <div><strong>{posts.length}</strong><span>추억</span></div>
-          <div><strong>{posts.reduce((n, p) => n + p.media.length, 0)}</strong><span>사진·영상</span></div>
+          <div><strong>{posts.reduce((n, p) => n + (p.mediaCount ?? p.media.length), 0)}</strong><span>사진·영상</span></div>
         </div>
       </section>
 
@@ -91,7 +91,7 @@ export default function ProfilePage() {
         {posts.map((p) => (
           <Link key={p.id} to={`/posts/${p.id}`} className="grid-item">
             <Thumb media={p.media[0]} />
-            {p.media.length > 1 && <span className="grid-multi">⧉</span>}
+            {(p.mediaCount ?? p.media.length) > 1 && <span className="grid-multi">⧉</span>}
           </Link>
         ))}
       </div>
