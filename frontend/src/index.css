@@ -479,6 +479,86 @@ textarea { resize: vertical; }
 
 /* 크리스마스 산타 모자 (12월) */
 .wordmark { position: relative; }
-.wordmark-hat { position: absolute; width: 0.72em; height: auto; left: -0.2em; top: -0.42em; transform: rotate(-22deg); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18)); pointer-events: none; }
+.wordmark-hat { position: absolute; width: 0.72em; height: auto; left: -0.2em; top: -0.36em; transform: rotate(-22deg); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18)); pointer-events: none; }
 .logomark-wrap { position: relative; display: inline-block; }
 .logomark-hat { position: absolute; width: 62%; left: -16%; top: -26%; transform: rotate(-20deg); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2)); }
+
+/* ================================================================
+   앱 크기·터치 기준 (휴대폰 앱처럼)
+   - 글자 15px 기본, 입력칸 16px (아이폰에서 입력 시 화면 확대 방지)
+   - 누를 수 있는 것은 최소 44px
+   - 아이폰 노치·홈 바 영역(safe area) 반영
+   ================================================================ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  font-size: 15px; line-height: 1.45; -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none; -webkit-font-smoothing: antialiased;
+}
+img, video { -webkit-user-drag: none; }
+button, a, .tab, .top-btn, .icon-btn, .btn, .link-btn, .chip, .tag-chip { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+input, textarea, select { font-size: 16px; min-height: 46px; border-radius: 12px; }
+textarea { min-height: 96px; line-height: 1.45; }
+.dm-composer input[type="text"], .dm-composer input:not([type]) { min-height: 40px; }
+
+.app { max-width: 480px; min-height: 100dvh; }
+@media (min-width: 520px) {
+  body { background: #f2f2f4; }
+  .app { box-shadow: 0 0 0 1px var(--line), 0 10px 40px rgba(0,0,0,0.06); }
+}
+.content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.page { padding: 16px 16px 24px; gap: 18px; }
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+.small { font-size: 12.5px; }
+.center-screen { min-height: 100dvh; }
+
+/* 상단 바 */
+.topbar { min-height: 56px; padding: calc(10px + env(safe-area-inset-top)) 8px 6px 16px; }
+.top-actions { gap: 2px; }
+.top-btn { width: 44px; height: 44px; align-items: center; justify-content: center; padding: 0; border-radius: 12px; }
+.top-btn:active { background: var(--bg); }
+.sub-head { min-height: 44px; }
+.back-btn { min-width: 44px; min-height: 44px; font-size: 28px; }
+
+/* 하단 탭 */
+.tabbar { max-width: 480px; padding-bottom: max(env(safe-area-inset-bottom), 4px); }
+.tab { min-height: 56px; justify-content: center; gap: 3px; padding: 6px 0 4px; font-size: 10.5px; letter-spacing: -0.2px; }
+.tab:active .tab-icon { transform: scale(0.9); }
+.tab-icon { transition: transform 0.12s; }
+
+/* 버튼 */
+.btn { min-height: 48px; border-radius: 12px; font-size: 16px; transition: transform 0.1s, opacity 0.1s; }
+.btn.small { min-height: 36px; font-size: 14px; border-radius: 10px; }
+.btn:not(:disabled):active { transform: scale(0.97); opacity: 0.9; }
+.icon-btn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn:active { opacity: 0.6; }
+.link-btn { min-height: 40px; padding: 8px; }
+.chip { font-size: 12.5px; padding: 5px 11px; }
+
+/* 게시물 */
+.post-head { padding: 12px 8px 12px 16px; }
+.post-body { padding: 0 16px; font-size: 15px; gap: 5px; }
+.post-actions { padding: 4px 8px; }
+.place-edit-btn { min-height: 40px; padding: 8px; font-size: 13px; }
+
+/* 아래에서 올라오는 창 */
+.sheet { border-radius: 22px 22px 0 0; }
+.sheet-handle { width: 44px; height: 5px; border-radius: 3px; margin: 6px auto 8px; }
+.dm { max-width: 480px; }
+.dm-head { min-height: 54px; padding: calc(4px + env(safe-area-inset-top)) 8px 4px; }
+.map-page { height: calc(100dvh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+
+/* 이용약관·개인정보 처리방침 */
+.legal article { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.6; }
+.legal article h3 { font-size: 15px; margin-top: 12px; }
+.legal article p, .legal article ul { margin: 0; }
+.legal article ul { padding-left: 18px; }
+.legal-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.legal-table th, .legal-table td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+.legal-table th { background: var(--bg); font-weight: 600; }
+.legal-links { display: flex; gap: 8px; justify-content: center; font-size: 12.5px; margin: 8px 0 0; }
+.legal-links a { color: var(--muted); }
+.settings-row {
+  display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 4px;
+  color: var(--text); border-bottom: 1px solid var(--line); font-size: 15px;
+}
+.settings-row span { color: var(--muted); font-size: 20px; }

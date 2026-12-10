@@ -1,3 +1,4 @@
+import { LegalLinks } from "./LegalPage";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -81,6 +82,8 @@ export default function AuthPage({ mode }: { mode: "login" | "signup" }) {
           <p>이미 계정이 있나요? <Link to="/login">로그인</Link></p>
         ))}
       <p className="muted small">처음이면 카카오로 바로 가입돼요 · 한 번 로그인하면 이 기기에서 자동으로 로그인돼요</p>
+      <p className="muted small">시작하면 이용약관과 개인정보 처리방침에 동의하는 것으로 봐요</p>
+      <LegalLinks />
     </div>
   );
 }

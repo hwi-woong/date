@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import PushToggle from "../components/PushToggle";
 import { useAuth } from "../lib/auth";
+import { Link } from "react-router-dom";
 
 /** 상단 종 아이콘 → 알림 설정 */
 export default function NotificationSettingsPage() {
@@ -25,6 +26,11 @@ export default function NotificationSettingsPage() {
         >
           로그아웃
         </button>
+      </div>
+      <div className="settings-section">
+        <h3>정보</h3>
+        <Link to="/terms" className="settings-row">이용약관 <span>›</span></Link>
+        <Link to="/privacy" className="settings-row">개인정보 처리방침 <span>›</span></Link>
       </div>
     </div>
   );

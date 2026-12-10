@@ -19,6 +19,8 @@ import SearchPage from "./pages/SearchPage";
 import { RealtimeProvider } from "./lib/realtime";
 
 const MapPage = lazy(() => import("./pages/MapPage"));
+const LegalPage = lazy(() => import("./pages/LegalPage"));
+const legal = (kind: "terms" | "privacy") => <Suspense fallback={<LoadingScreen />}><LegalPage kind={kind} /></Suspense>;
 
 function LoadingScreen() {
   return <p className="page muted" role="status">불러오는 중…</p>;
@@ -42,6 +44,8 @@ function AppRoutes() {
         <Route path="/login" element={<AuthPage mode="login" />} />
         {import.meta.env.DEV && <Route path="/signup" element={<AuthPage mode="signup" />} />}
         <Route path="/auth/kakao/callback" element={<KakaoCallbackPage />} />
+        <Route path="/terms" element={<div className="app">{legal("terms")}</div>} />
+        <Route path="/privacy" element={<div className="app">{legal("privacy")}</div>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
@@ -68,6 +72,8 @@ function AppRoutes() {
         <Route path="/me/edit" element={<ProfileEditPage />} />
         <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/terms" element={legal("terms")} />
+        <Route path="/privacy" element={legal("privacy")} />
         <Route path="/map" element={<Suspense fallback={<LoadingScreen />}><MapPage /></Suspense>} />
       </Route>
       <Route path="/dm" element={<DmPage />} />
