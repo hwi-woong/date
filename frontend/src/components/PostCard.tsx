@@ -6,6 +6,7 @@ import MediaCarousel from "./MediaView";
 import Avatar from "./Avatar";
 import PlaceLink from "./PlaceLink";
 import PostEditSheet from "./PostEditSheet";
+import ShareSheet from "./ShareSheet";
 import { useAuth } from "../lib/auth";
 import { CommentIcon, HeartOutline, PaperPlane, PinIcon, ShareIcon } from "./Icons";
 
@@ -31,24 +32,7 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
     setTimeout(() => setSentToDm(false), 2000);
   };
 
-  /** 휴대폰 공유 시트로 사진·영상 보내기 (인스타그램 스토리/피드 등) */
-  const share = async () => {
-    try {
-      const files = await Promise.all(
-        p.media.map(async (m) => {
-          const blob = await fetch(m.url).then((r) => r.blob());
-          return new File([blob], m.url.split("/").pop() ?? "hilog", { type: blob.type });
-        }),
-      );
-      if (navigator.canShare?.({ files })) {
-        await navigator.share({ files, text: p.caption ?? "" });
-      } else {
-        alert("이 브라우저에서는 사진 공유를 지원하지 않아요. 휴대폰에서 열어 공유해주세요.");
-      }
-    } catch (e) {
-      if ((e as Error).name !== "AbortError") alert("공유하지 못했어요");
-    }
-  };
+  const [sharing, setSharing] = useState(false);
 
   return (
     <article className="post-card">
@@ -80,6 +64,7 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
           }}
         />
       )}
+      {sharing && <ShareSheet post={p} onClose={() => setSharing(false)} />}
       <MediaCarousel media={p.media} />
       <div className="post-actions">
         <button className={`icon-btn ${p.likedByMe ? "liked" : ""}`} onClick={toggleLike} aria-label="좋아요">
@@ -92,7 +77,7 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
           <PaperPlane size={22} />
         </button>
         {sentToDm && <span className="small muted">DM으로 보냈어요</span>}
-        <button className="icon-btn" onClick={share} aria-label="인스타그램 등으로 공유">
+        <button className="icon-btn" onClick={() => setSharing(true)} aria-label="카카오톡·인스타그램으로 공유">
           <ShareIcon size={23} />
         </button>
         {p.event && <span className="chip">📅 {p.event.title}</span>}

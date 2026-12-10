@@ -575,3 +575,10 @@ textarea { min-height: 96px; line-height: 1.45; }
 /* 커플 기념일 (발렌타인데이 등): 연한 태그 */
 .cal-tag.soft { background: var(--pink-soft); color: var(--pink); }
 .day-celebrations { margin: 2px 0 0; font-size: 13px; color: var(--pink); font-weight: 600; }
+
+/* 공유하기 */
+.share-sheet { display: flex; flex-direction: column; gap: 10px; }
+.share-sheet .sheet-title { margin: 0; font-size: 17px; }
+.share-sheet p { margin: 0; }
+.share-row { display: flex; gap: 8px; }
+.share-row .btn { flex: 1; }
