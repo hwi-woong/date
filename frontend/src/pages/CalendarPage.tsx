@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type CalendarDay, type Couple, type DateEvent, type PostGridItem } from "../lib/api";
-import { celebrationsOn } from "../lib/celebrations";
+import { celebrationsOn, type Celebration } from "../lib/celebrations";
 import { HeartOutline } from "../components/Icons";
 import { formatKo, monthGrid, toYm, toYmd, today } from "../lib/date";
 import { Thumb } from "../components/MediaView";
@@ -89,9 +89,9 @@ export default function CalendarPage() {
           <HeartOutline size={28} />
           <div>
             <strong>
-              {todays.map((c) => (c.kind === "anniv" ? `오늘은 우리 ${c.label}` : `오늘은 ${c.label}`)).join(" · ")}
+              오늘은 {todays.map((c) => c.name).join(" · ")}
             </strong>
-            <span>축하해요! 오늘의 추억을 남겨보세요</span>
+            <span>{todays.some((c) => c.kind !== "day") ? "축하해요! " : ""}오늘의 추억을 남겨보세요</span>
           </div>
         </section>
       )}
@@ -126,7 +126,9 @@ export default function CalendarPage() {
               )}
               <span className="cal-num">{d.getDate()}</span>
               {cele.length ? (
-                <span className="cal-tag">{cele.map((c) => c.label).join("·")}</span>
+                <span className={`cal-tag ${cele.every((c) => c.kind === "day") ? "soft" : ""}`}>
+                  {cele.map((c) => c.label).join("·")}
+                </span>
               ) : info?.events.length ? (
                 <span className="cal-dot">💗</span>
               ) : null}
@@ -136,12 +138,12 @@ export default function CalendarPage() {
         })}
       </div>
 
-      {selected && <DaySheet date={selected} onClose={() => setSelected(null)} onChanged={load} />}
+      {selected && <DaySheet date={selected} celebrations={celebrationsOn(couple, selected)} onClose={() => setSelected(null)} onChanged={load} />}
     </div>
   );
 }
 
-function DaySheet({ date, onClose, onChanged }: { date: string; onClose: () => void; onChanged: () => void }) {
+function DaySheet({ date, celebrations, onClose, onChanged }: { date: string; celebrations: Celebration[]; onClose: () => void; onChanged: () => void }) {
   const navigate = useNavigate();
   const [events, setEvents] = useState<DateEvent[]>([]);
   const [posts, setPosts] = useState<PostGridItem[]>([]);
@@ -177,6 +179,7 @@ function DaySheet({ date, onClose, onChanged }: { date: string; onClose: () => v
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <h3>{formatKo(date)}</h3>
+        {celebrations.length > 0 && <p className="day-celebrations">{celebrations.map((c) => c.name).join(" · ")}</p>}
 
         {editing ? (
           <EventForm date={date} event={editing === "new" ? undefined : editing} onSaved={afterSave} onCancel={() => setEditing(null)} />

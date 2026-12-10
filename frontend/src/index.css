@@ -571,3 +571,7 @@ textarea { min-height: 96px; line-height: 1.45; }
 .delete-account-sheet .sheet-actions { display: flex; gap: 8px; }
 .delete-account-sheet .sheet-actions .btn { flex: 1; }
 .btn.danger { background: #e0245e; border-color: #e0245e; color: #fff; }
+
+/* 커플 기념일 (발렌타인데이 등): 연한 태그 */
+.cal-tag.soft { background: var(--pink-soft); color: var(--pink); }
+.day-celebrations { margin: 2px 0 0; font-size: 13px; color: var(--pink); font-weight: 600; }
