@@ -7,6 +7,7 @@ import { placeFields } from "../lib/place.js";
 import { storage, withUrls } from "../lib/storage.js";
 import { publish } from "../lib/realtime.js";
 import { notifyLater } from "../lib/push.js";
+import { captionTags, cleanTag, normalizeTags } from "../lib/tags.js";
 
 const router = Router();
 router.use(requireAuth, requireCouple);
@@ -62,6 +63,55 @@ router.get(
   }),
 );
 
+// GET /api/posts/suggest — 검색·올리기 화면용: 자주 쓴 해시태그와 갔던 장소
+router.get(
+  "/suggest",
+  wrap(async (req, res) => {
+    const tags = await prisma.$queryRaw<{ tag: string; count: bigint }[]>`
+      SELECT t AS tag, COUNT(*) AS count FROM "Post", unnest("tags") AS t
+      WHERE "coupleId" = ${req.coupleId!} GROUP BY t ORDER BY COUNT(*) DESC, t LIMIT 30`;
+    const places = await prisma.post.groupBy({
+      by: ["location"],
+      where: { coupleId: req.coupleId!, location: { not: null } },
+      _count: { _all: true },
+      orderBy: { _count: { location: "desc" } },
+      take: 20,
+    });
+    res.json({
+      tags: tags.map((t) => ({ tag: t.tag, count: Number(t.count) })),
+      places: places.map((p) => ({ place: p.location!, count: p._count._all })),
+    });
+  }),
+);
+
+// GET /api/posts/search?q=#카페 | 성수 — 해시태그·장소(이름·주소)·글 내용으로 찾기
+router.get(
+  "/search",
+  wrap(async (req, res) => {
+    const q = z.object({ q: z.string().trim().min(1).max(50) }).parse(req.query).q;
+    const tagOnly = q.startsWith("#");
+    const tag = cleanTag(q);
+    const words = q.replace(/^#+/, "").trim();
+    const posts = await prisma.post.findMany({
+      where: {
+        coupleId: req.coupleId!,
+        OR: tagOnly
+          ? [{ tags: { has: tag } }, { caption: { contains: `#${words}`, mode: "insensitive" } }]
+          : [
+              ...(tag ? [{ tags: { has: tag } }] : []),
+              { location: { contains: words, mode: "insensitive" } },
+              { address: { contains: words, mode: "insensitive" } },
+              { caption: { contains: words, mode: "insensitive" } },
+            ],
+      },
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: 60,
+      include: postInclude(req.userId!),
+    });
+    res.json({ items: await Promise.all(posts.map(toView)) });
+  }),
+);
+
 // JSON: { date, caption?, eventId?, 장소 필드, media: [{ key, type }] }  (파일은 /api/uploads/presign 으로 먼저 업로드)
 router.post(
   "/",
@@ -70,6 +120,7 @@ router.post(
       .object({
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "날짜를 선택해주세요"),
         caption: z.string().max(2200).optional(),
+        tags: z.array(z.string().max(40)).max(20).optional(),
         eventId: z.string().optional(),
         ...placeFields,
         media: z
@@ -93,6 +144,7 @@ router.post(
         authorId: req.userId!,
         date: body.date,
         caption: body.caption || null,
+        tags: normalizeTags(body.tags, captionTags(body.caption)),
         location: body.location || null,
         address: body.address ?? null,
         lat: body.lat ?? null,
@@ -139,14 +191,21 @@ router.patch(
     const body = z
       .object({
         caption: z.string().max(2200).nullable().optional(),
+        tags: z.array(z.string().max(40)).max(20).optional(),
         ...placeFields,
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         eventId: z.string().nullable().optional(),
       })
       .parse(req.body);
+    const { tags, ...rest } = body;
     const updated = await prisma.post.update({
       where: { id: post.id },
-      data: body,
+      data: {
+        ...rest,
+        ...(tags !== undefined || body.caption !== undefined
+          ? { tags: normalizeTags(tags ?? post.tags, captionTags(body.caption !== undefined ? body.caption : post.caption)) }
+          : {}),
+      },
       include: postInclude(req.userId!),
     });
     res.json(await toView(updated));

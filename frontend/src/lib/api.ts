@@ -18,7 +18,7 @@ export type DateEvent = PlaceFields & {
 };
 export type Media = { id: string; url: string; type: "image" | "video"; order: number };
 export type Post = PlaceFields & {
-  id: string; date: string; caption: string | null; createdAt: string;
+  id: string; date: string; caption: string | null; tags: string[]; createdAt: string;
   author: { id: string; nickname: string; avatarUrl: string | null };
   event: { id: string; title: string } | null;
   media: Media[]; likedByMe: boolean; likeCount: number; commentCount: number;

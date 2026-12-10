@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useRealtime } from "../lib/realtime";
 import { Wordmark } from "./Logo";
-import { BellIcon, CalendarIcon, CoupleIcon, HeartOutline, PaperPlane, PhotoIcon, PlusSquare } from "./Icons";
+import { BellIcon, CalendarIcon, CoupleIcon, HeartOutline, PaperPlane, PhotoIcon, PlusSquare, SearchIcon } from "./Icons";
 
 const Badge = ({ n }: { n: number }) => (n > 0 ? <span className="badge">{n > 99 ? "99+" : n}</span> : null);
 
@@ -19,6 +19,9 @@ export default function Layout() {
       <header className="topbar">
         <Link to="/" className="topbar-logo"><Wordmark size={30} /></Link>
         <div className="top-actions">
+          <Link to="/search" className="top-btn" aria-label="검색">
+            <SearchIcon size={25} />
+          </Link>
           <Link to="/settings/notifications" className="top-btn" aria-label="알림 설정">
             <BellIcon size={25} />
           </Link>

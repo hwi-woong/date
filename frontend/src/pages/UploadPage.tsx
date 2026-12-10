@@ -4,6 +4,7 @@ import { api, type DateEvent, type PlaceFields, type Post } from "../lib/api";
 import { uploadMedia } from "../lib/upload";
 import { emptyPlace } from "../lib/place";
 import PlacePicker from "../components/PlacePicker";
+import TagInput from "../components/TagInput";
 import { today } from "../lib/date";
 
 type Preview = { file: File; url: string; video: boolean };
@@ -15,6 +16,7 @@ export default function UploadPage() {
   const [date, setDate] = useState(params.get("date") ?? today());
   const [eventId, setEventId] = useState(params.get("eventId") ?? "");
   const [caption, setCaption] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [place, setPlace] = useState<PlaceFields>(emptyPlace);
   const [events, setEvents] = useState<DateEvent[]>([]);
   const [error, setError] = useState("");
@@ -51,6 +53,7 @@ export default function UploadPage() {
       const post = await api.post<Post>("/posts", {
         date,
         caption: caption || undefined,
+        tags,
         eventId: eventId || undefined,
         ...place,
         media,
@@ -106,6 +109,10 @@ export default function UploadPage() {
         </label>
       )}
       <textarea placeholder="오늘의 이야기를 남겨주세요…" rows={4} value={caption} onChange={(e) => setCaption(e.target.value)} />
+      <div className="field">
+        <span>해시태그 (선택)</span>
+        <TagInput value={tags} onChange={setTags} />
+      </div>
       <PlacePicker value={place} onChange={setPlace} />
 
       {error && <p className="error">{error}</p>}

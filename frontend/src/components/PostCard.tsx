@@ -78,7 +78,14 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
         {p.likeCount > 0 && <strong>좋아요 {p.likeCount}개</strong>}
         {p.caption && (
           <p>
-            <strong>{p.author.nickname}</strong> {p.caption}
+            <strong>{p.author.nickname}</strong> <Caption text={p.caption} />
+          </p>
+        )}
+        {extraTags(p).length > 0 && (
+          <p className="post-tags">
+            {extraTags(p).map((t) => (
+              <Link key={t} to={`/search?q=${encodeURIComponent(`#${t}`)}`}>#{t}</Link>
+            ))}
           </p>
         )}
         {p.commentCount > 0 && (
@@ -91,3 +98,22 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
     </article>
   );
 }
+
+/** 글 속 #태그는 누르면 검색으로 */
+function Caption({ text }: { text: string }) {
+  const parts = text.split(/(#[\p{L}\p{N}_]+)/u);
+  return (
+    <>
+      {parts.map((s, i) =>
+        s.startsWith("#") && s.length > 1 ? (
+          <Link key={i} className="tag-link" to={`/search?q=${encodeURIComponent(s)}`}>{s}</Link>
+        ) : (
+          s
+        ),
+      )}
+    </>
+  );
+}
+
+/** 글에 이미 쓴 태그는 빼고 따로 표시 */
+const extraTags = (p: Post) => (p.tags ?? []).filter((t) => !(p.caption ?? "").toLowerCase().includes(`#${t}`));

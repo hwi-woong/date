@@ -113,6 +113,7 @@ model Post {
   lat       Float?
   lng       Float?
   placeId   String?
+  tags      String[]   @default([]) // 해시태그 ('#' 없이)
   createdAt DateTime   @default(now())
 
   media    Media[]
@@ -120,6 +121,7 @@ model Post {
   likes    Like[]
   messages Message[]
 
+  @@index([tags], type: Gin)
   @@index([coupleId, date])
 }
 

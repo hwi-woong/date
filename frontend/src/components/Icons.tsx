@@ -129,3 +129,23 @@ export function PaletteIcon({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** 돋보기 (검색) */
+export function SearchIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20.5 20.5-4.5-4.5" />
+    </svg>
+  );
+}
+
+/** 위치 핀 (장소) */
+export function PinIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  );
+}
