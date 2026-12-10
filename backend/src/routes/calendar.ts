@@ -26,26 +26,28 @@ router.get(
       prisma.post.findMany({
         where: { coupleId, date: { startsWith: month } },
         orderBy: { createdAt: "asc" },
-        select: { id: true, date: true, media: { orderBy: { order: "asc" }, take: 1 } },
+        select: { id: true, date: true, media: { orderBy: { order: "asc" }, take: 4 } },
       }),
     ]);
 
-    type Day = { events: typeof events; postCount: number; thumbnail: { url: string; type: string } | null };
+    type Thumb = { url: string; type: string };
+    type Day = { events: typeof events; postCount: number; thumbnail: Thumb | null; thumbnails: Thumb[] };
     const days: Record<string, Day> = {};
-    const day = (d: string) => (days[d] ??= { events: [], postCount: 0, thumbnail: null });
+    const day = (d: string) => (days[d] ??= { events: [], postCount: 0, thumbnail: null, thumbnails: [] });
 
     for (const e of events) day(e.date).events.push(e);
+    // 그날 사진 최대 4장 (게시물마다 첫 사진 → 모자라면 같은 게시물의 다음 사진). 사진을 동영상보다 먼저
+    const media: Record<string, { key: string; type: string; rank: number }[]> = {};
     for (const p of posts) {
-      const d = day(p.date);
-      d.postCount++;
-      // 사진을 우선 썸네일로 사용
-      const m = p.media[0];
-      if (m && (!d.thumbnail || (d.thumbnail.type === "video" && m.type === "image")))
-        d.thumbnail = { url: m.key, type: m.type }; // 아래에서 서명 URL로 변환
+      day(p.date).postCount++;
+      p.media.forEach((m, i) => (media[p.date] ??= []).push({ key: m.key, type: m.type, rank: i * 2 + (m.type === "video" ? 1 : 0) }));
     }
     await Promise.all(
-      Object.values(days).map(async (d) => {
-        if (d.thumbnail) d.thumbnail.url = await storage.viewUrl(d.thumbnail.url);
+      Object.entries(media).map(async ([date, list]) => {
+        const picked = list.sort((a, b) => a.rank - b.rank).slice(0, 4);
+        const d = day(date);
+        d.thumbnails = await Promise.all(picked.map(async (m) => ({ url: await storage.viewUrl(m.key), type: m.type })));
+        d.thumbnail = d.thumbnails[0] ?? null;
       }),
     );
     res.json({ month, days });

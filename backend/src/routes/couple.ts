@@ -56,8 +56,10 @@ router.patch(
   "/",
   requireCouple,
   wrap(async (req, res) => {
-    const body = z.object({ startDate: dateStr.nullable() }).parse(req.body);
-    await prisma.couple.update({ where: { id: req.coupleId! }, data: body });
+    const body = z.object({ startDate: dateStr }).parse(req.body);
+    // 사귄 날은 처음 한 번만 정한다 (D-day·기념일 기준이 바뀌지 않도록)
+    const updated = await prisma.couple.updateMany({ where: { id: req.coupleId!, startDate: null }, data: body });
+    if (!updated.count) throw new HttpError(409, "사귄 날은 처음 한 번만 정할 수 있어요");
     res.json(await coupleView(req.coupleId!));
   }),
 );

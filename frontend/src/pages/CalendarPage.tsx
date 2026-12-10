@@ -68,7 +68,13 @@ export default function CalendarPage() {
               className={`cal-cell ${out ? "out" : ""} ${ymd === t ? "today" : ""} ${info?.thumbnail ? "has-thumb" : ""}`}
               onClick={() => setSelected(ymd)}
             >
-              {info?.thumbnail && <Thumb media={info.thumbnail} />}
+              {info?.thumbnail && (
+                <span className={`cal-thumbs n${Math.min((info.thumbnails?.length || 1), 4)}`}>
+                  {(info.thumbnails?.length ? info.thumbnails : [info.thumbnail]).slice(0, 4).map((m, i) => (
+                    <Thumb key={i} media={m} />
+                  ))}
+                </span>
+              )}
               <span className="cal-num">{d.getDate()}</span>
               {cele.length ? (
                 <span className="cal-tag">{cele.map((c) => c.label).join("·")}</span>

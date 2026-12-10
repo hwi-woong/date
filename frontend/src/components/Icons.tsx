@@ -149,3 +149,13 @@ export function PinIcon({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** 접힌 지도 (지도) */
+export function MapIcon({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+      <path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z" />
+      <path d="M9 4v14M15 6v14" />
+    </svg>
+  );
+}

@@ -84,6 +84,34 @@ router.get(
   }),
 );
 
+// GET /api/posts/map — 지도용: 좌표가 있는 추억(장소별)과 데이트 일정
+router.get(
+  "/map",
+  wrap(async (req, res) => {
+    const [posts, events] = await Promise.all([
+      prisma.post.findMany({
+        where: { coupleId: req.coupleId!, lat: { not: null }, lng: { not: null } },
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        select: { id: true, date: true, location: true, address: true, lat: true, lng: true, placeId: true, media: { orderBy: { order: "asc" }, take: 1 } },
+      }),
+      prisma.dateEvent.findMany({
+        where: { coupleId: req.coupleId!, lat: { not: null }, lng: { not: null } },
+        orderBy: { date: "desc" },
+        select: { id: true, title: true, date: true, location: true, address: true, lat: true, lng: true },
+      }),
+    ]);
+    res.json({
+      posts: await Promise.all(
+        posts.map(async ({ media, ...p }) => ({
+          ...p,
+          thumb: media[0] ? { url: await storage.viewUrl(media[0].key), type: media[0].type } : null,
+        })),
+      ),
+      events,
+    });
+  }),
+);
+
 // GET /api/posts/search?q=#카페 | 성수 — 해시태그·장소(이름·주소)·글 내용으로 찾기
 router.get(
   "/search",

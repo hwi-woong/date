@@ -28,6 +28,8 @@ export type CalendarDay = {
   events: Pick<DateEvent, "id" | "title" | "date" | "time" | "location" | "placeId" | "lat" | "lng">[];
   postCount: number;
   thumbnail: { url: string; type: string } | null;
+  /** 그날 사진 최대 4장 (칸을 나눠 표시) */
+  thumbnails?: { url: string; type: string }[];
 };
 
 /** 백엔드 주소. 개발 중에는 비워두고 vite 프록시 사용, 배포 시 VITE_API_URL 설정 */

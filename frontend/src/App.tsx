@@ -17,6 +17,7 @@ import ActivityPage from "./pages/ActivityPage";
 import ProfileEditPage from "./pages/ProfileEditPage";
 import NotificationSettingsPage from "./pages/NotificationSettingsPage";
 import SearchPage from "./pages/SearchPage";
+import MapPage from "./pages/MapPage";
 import { RealtimeProvider } from "./lib/realtime";
 
 export default function App() {
@@ -68,6 +69,7 @@ function AppRoutes() {
         <Route path="/me/edit" element={<ProfileEditPage />} />
         <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/map" element={<MapPage />} />
       </Route>
       <Route path="/dm" element={<DmPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

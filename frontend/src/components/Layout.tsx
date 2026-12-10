@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useRealtime } from "../lib/realtime";
 import { Wordmark } from "./Logo";
-import { BellIcon, CalendarIcon, CoupleIcon, HeartOutline, PaperPlane, PhotoIcon, PlusSquare, SearchIcon } from "./Icons";
+import { BellIcon, CalendarIcon, CoupleIcon, HeartOutline, PaperPlane, PhotoIcon, PlusSquare, SearchIcon, MapIcon } from "./Icons";
 
 const Badge = ({ n }: { n: number }) => (n > 0 ? <span className="badge">{n > 99 ? "99+" : n}</span> : null);
 
@@ -22,7 +22,10 @@ export default function Layout() {
           <Link to="/search" className="top-btn" aria-label="검색">
             <SearchIcon size={25} />
           </Link>
-          <Link to="/settings/notifications" className="top-btn" aria-label="알림 설정">
+          <Link to="/map" className="top-btn" aria-label="데이트 지도">
+            <MapIcon size={25} />
+          </Link>
+          <Link to="/settings/notifications" className="top-btn" aria-label="설정">
             <BellIcon size={25} />
           </Link>
           <Link to="/activity" className="top-btn" aria-label={activityUnread ? `알림, 새 알림 ${activityUnread}개` : "알림"}>

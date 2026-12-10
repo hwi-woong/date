@@ -422,3 +422,47 @@ textarea { resize: vertical; }
 .search-item .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
 .search-item .multi { position: absolute; top: 5px; right: 6px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
 .center { text-align: center; }
+
+/* 캘린더 칸: 사진 여러 장이면 칸을 나눠 표시 */
+.cal-thumbs { position: absolute; inset: 0; display: grid; gap: 1px; background: #fff; }
+.cal-thumbs.n1 { grid-template-columns: 1fr; }
+.cal-thumbs.n2 { grid-template-columns: 1fr 1fr; }
+.cal-thumbs.n3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.cal-thumbs.n3 > :first-child { grid-row: span 2; }
+.cal-thumbs.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.cal-cell .cal-thumbs .thumb { position: static; width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
+.cal-thumbs > * { min-width: 0; min-height: 0; overflow: hidden; }
+
+/* 사귄 날 (처음 한 번) */
+.start-set { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.start-row { display: flex; gap: 8px; align-items: center; }
+.start-row input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.btn.small { padding: 6px 14px; font-size: 14px; }
+.btn.full { width: 100%; }
+
+/* 설정 */
+.settings-section { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
+.settings-section h3 { font-size: 14px; color: var(--muted); margin: 0; font-weight: 600; }
+.logout-btn { color: #e0245e; }
+
+/* 지도 */
+.map-page { position: relative; height: calc(100dvh - 130px); display: flex; flex-direction: column; }
+.map-summary { padding: 10px 16px; font-size: 14px; }
+.map-summary strong { color: var(--pink); }
+.map-box { flex: 1; min-height: 300px; z-index: 0; }
+.map-empty { position: absolute; top: 50%; left: 0; right: 0; text-align: center; padding: 0 24px; z-index: 500; pointer-events: none; }
+.map-pin { box-sizing: border-box; position: relative; }
+.map-pin.photo { width: 46px; height: 46px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.35); background: #fff; }
+.map-pin.photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }
+.map-pin.dot { width: 22px; height: 22px; border-radius: 50%; background: var(--pink, #ff4f8b); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+.map-pin span { position: absolute; top: -8px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e0245e; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.map-card {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 600; background: #fff; border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.2); padding: 12px 14px; max-height: 45%; overflow-y: auto;
+}
+.map-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.map-card-head > div { display: flex; flex-direction: column; gap: 2px; }
+.map-card-posts { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
+.map-card-post { flex: 0 0 76px; display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; font-size: 11px; text-align: center; }
+.map-card-post .thumb { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
+.map-card-event { margin: 8px 0 0; }

@@ -8,7 +8,7 @@ import { HeartOutline } from "../components/Icons";
 import { Thumb } from "../components/MediaView";
 
 export default function ProfilePage() {
-  const { user: me, logout } = useAuth();
+  const { user: me } = useAuth();
   const [couple, setCouple] = useState<Couple | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [copied, setCopied] = useState(false);
@@ -18,8 +18,17 @@ export default function ProfilePage() {
     api.get<{ items: Post[] }>("/posts?limit=50").then((r) => setPosts(r.items));
   }, []);
 
-  const updateStart = async (startDate: string) => {
-    setCouple(await api.patch<Couple>("/couple", { startDate: startDate || null }));
+  const [startInput, setStartInput] = useState("");
+  const saveStart = async () => {
+    if (!startInput) return;
+    if (!confirm(`사귄 날을 ${startInput.replace(/-/g, ".")}로 정할까요?
+한 번 정하면 바꿀 수 없어요.`)) return;
+    try {
+      setCouple(await api.patch<Couple>("/couple", { startDate: startInput }));
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "저장하지 못했어요");
+      api.get<Couple>("/couple").then(setCouple);
+    }
   };
 
   const copy = async () => {
@@ -51,14 +60,19 @@ export default function ProfilePage() {
           ))}
         </div>
         {couple.startDate ? (
-          <p className="dday">D+{dDay(couple.startDate)}</p>
+          <>
+            <p className="dday">D+{dDay(couple.startDate)}</p>
+            <p className="muted small">{couple.startDate.replace(/-/g, ".")}부터 💗</p>
+          </>
         ) : (
-          <p className="muted small">사귄 날을 설정하면 D-day가 표시돼요</p>
+          <div className="start-set">
+            <p className="muted small">사귄 날을 정하면 D-day와 기념일이 표시돼요 (한 번만 정할 수 있어요)</p>
+            <div className="start-row">
+              <input type="date" value={startInput} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setStartInput(e.target.value)} />
+              <button className="btn primary small" disabled={!startInput} onClick={saveStart}>저장</button>
+            </div>
+          </div>
         )}
-        <label className="field inline">
-          <span>사귄 날</span>
-          <input type="date" value={couple.startDate ?? ""} onChange={(e) => updateStart(e.target.value)} />
-        </label>
         <div className="stats">
           <div><strong>{posts.length}</strong><span>추억</span></div>
           <div><strong>{posts.reduce((n, p) => n + p.media.length, 0)}</strong><span>사진·영상</span></div>
@@ -82,7 +96,6 @@ export default function ProfilePage() {
         ))}
       </div>
 
-      <button className="link-btn muted logout" onClick={logout}>로그아웃</button>
     </div>
   );
 }
