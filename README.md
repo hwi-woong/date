@@ -130,6 +130,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
   - 생일은 가입 직후 화면이나 프로필 편집에서 입력 (선택)
 - 홈 화면에 앱처럼 설치 (PWA)
 - 12월에는 로고와 홈 화면 아이콘에 산타 모자 (아이콘 원본은 `frontend/icons/`)
+- 회원 탈퇴: 설정 맨 아래 → "탈퇴" 입력 후 진행
 - 이용약관·개인정보 처리방침: `/terms`, `/privacy` (로그인 화면 아래, 설정 → 정보). 운영자 이름·연락처는 `frontend/src/pages/LegalPage.tsx` 맨 위에서 바꿈
 
 ## API 요약
@@ -139,6 +140,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
 | POST | `/api/auth/signup` · `/api/auth/login` | 개발용 가입 / 로그인 (`ALLOW_PASSWORD_AUTH=true` 일 때만) |
 | POST | `/api/auth/refresh` · `/api/auth/logout` | 토큰 갱신(회전) / 로그아웃 |
 | GET · POST | `/api/auth/kakao/url` · `/api/auth/kakao` | 카카오 인가 URL / 인가 코드로 로그인 |
+| POST | `/api/auth/me/delete` | 회원 탈퇴 (`confirm: "탈퇴"`). 내 게시물·사진·댓글·좋아요·보낸 DM 삭제, 연인이 있으면 커플 공간 유지 |
 | GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·인스타 아이디·프로필 사진(`avatarKey`)·`birthday`(MM-DD)·`phone`·`profileDone` 수정 |
 | POST | `/api/uploads/avatar` | 프로필 사진 업로드용 서명 URL (`type`, `size`) |
 | POST | `/api/couple` · `/api/couple/join` | 커플 공간 생성 / 초대 코드로 합류 |

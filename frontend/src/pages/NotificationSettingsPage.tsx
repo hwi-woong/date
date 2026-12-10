@@ -2,11 +2,14 @@ import { useNavigate } from "react-router-dom";
 import PushToggle from "../components/PushToggle";
 import { useAuth } from "../lib/auth";
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import DeleteAccountSheet from "../components/DeleteAccountSheet";
 
 /** 상단 종 아이콘 → 알림 설정 */
 export default function NotificationSettingsPage() {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const [deleting, setDeleting] = useState(false);
   return (
     <div className="page">
       <div className="sub-head">
@@ -32,6 +35,8 @@ export default function NotificationSettingsPage() {
         <Link to="/terms" className="settings-row">이용약관 <span>›</span></Link>
         <Link to="/privacy" className="settings-row">개인정보 처리방침 <span>›</span></Link>
       </div>
+      <button className="link-btn muted delete-account-link" onClick={() => setDeleting(true)}>회원 탈퇴</button>
+      {deleting && <DeleteAccountSheet onClose={() => setDeleting(false)} />}
     </div>
   );
 }

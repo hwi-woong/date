@@ -562,3 +562,12 @@ textarea { min-height: 96px; line-height: 1.45; }
   color: var(--text); border-bottom: 1px solid var(--line); font-size: 15px;
 }
 .settings-row span { color: var(--muted); font-size: 20px; }
+
+/* 회원 탈퇴 */
+.delete-account-link { align-self: center; margin-top: 12px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.delete-account-sheet { display: flex; flex-direction: column; gap: 12px; }
+.delete-account-sheet .sheet-title { margin: 0; font-size: 17px; }
+.delete-account-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
+.delete-account-sheet .sheet-actions { display: flex; gap: 8px; }
+.delete-account-sheet .sheet-actions .btn { flex: 1; }
+.btn.danger { background: #e0245e; border-color: #e0245e; color: #fff; }

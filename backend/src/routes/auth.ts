@@ -6,6 +6,7 @@ import { HttpError, publicUser, wrap } from "../lib/http.js";
 import { issueTokens, requireAuth, revokeRefresh, rotateRefresh } from "../lib/auth.js";
 import { kakaoAuthorizeUrl, kakaoEnabled, kakaoProfileFromCode } from "../lib/kakao.js";
 import { avatarKeyOf, avatarPath, storage } from "../lib/storage.js";
+import { deleteAccount } from "../lib/deleteAccount.js";
 
 const router = Router();
 
@@ -178,6 +179,17 @@ router.patch(
     const oldKey = avatarKeyOf(before.avatarUrl);
     if (avatarKey !== undefined && oldKey && oldKey !== avatarKey) storage.remove(oldKey).catch(() => {});
     res.json(publicUser(user));
+  }),
+);
+
+/** 회원 탈퇴: "탈퇴"를 입력해야 진행 */
+router.post(
+  "/me/delete",
+  requireAuth,
+  wrap(async (req, res) => {
+    z.object({ confirm: z.literal("탈퇴", { message: "'탈퇴'를 입력해주세요" }) }).parse(req.body);
+    await deleteAccount(req.userId!);
+    res.json({ ok: true });
   }),
 );
 
