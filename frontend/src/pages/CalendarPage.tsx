@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type CalendarDay, type Couple, type DateEvent, type Post } from "../lib/api";
 import { celebrationsOn } from "../lib/celebrations";
@@ -27,7 +27,50 @@ export default function CalendarPage() {
     load();
   }, [load]);
 
-  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const [slide, setSlide] = useState<"" | "next" | "prev">("");
+  const shift = (n: number) => {
+    setSlide(n > 0 ? "next" : "prev");
+    setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  };
+
+  // 좌우로 밀어서 달 넘기기 (세로 스크롤은 그대로)
+  const drag = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  const swiped = useRef(false);
+  const [dragX, setDragX] = useState(0);
+  const swipe = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      drag.current = { x: e.clientX, y: e.clientY, axis: null };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) d.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (d.axis === "x") setDragX(dx);
+    },
+    onPointerUp: () => {
+      const d = drag.current;
+      drag.current = null;
+      if (d?.axis === "x") {
+        swiped.current = true; // 손을 뗄 때 날짜가 눌리지 않게
+        setTimeout(() => (swiped.current = false), 300);
+        if (Math.abs(dragX) > 50) shift(dragX < 0 ? 1 : -1);
+      }
+      setDragX(0);
+    },
+    onPointerCancel: () => {
+      drag.current = null;
+      setDragX(0);
+    },
+    onClickCapture: (e: React.MouseEvent) => {
+      if (swiped.current) {
+        swiped.current = false;
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+  };
   const t = today();
   const todays = celebrationsOn(couple, t);
 
@@ -53,7 +96,13 @@ export default function CalendarPage() {
         </section>
       )}
 
-      <div className="cal-grid">
+      <div
+        key={toYm(month)}
+        className={`cal-grid swipeable ${dragX ? "dragging" : slide ? `slide-${slide}` : ""}`}
+        style={dragX ? { transform: `translateX(${dragX * 0.7}px)`, opacity: 1 - Math.min(Math.abs(dragX) / 600, 0.4) } : undefined}
+        {...swipe}
+        onPointerLeave={swipe.onPointerUp}
+      >
         {"일월화수목금토".split("").map((w, i) => (
           <div key={w} className={`cal-week ${i === 0 ? "sun" : i === 6 ? "sat" : ""}`}>{w}</div>
         ))}
