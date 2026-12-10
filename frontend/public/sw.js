@@ -33,7 +33,7 @@ self.addEventListener("push", (event) => {
       try {
         await self.registration.showNotification(data.title, {
           body: data.body,
-          icon: "/icon-192.png",
+          icon: "/icons/xmas2026/icon-192.png",
           tag: data.tag,
           data: { url: data.url },
         });
