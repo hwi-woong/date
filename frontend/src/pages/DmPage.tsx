@@ -5,7 +5,9 @@ import { useAuth } from "../lib/auth";
 import { useRealtime } from "../lib/realtime";
 import { uploadMedia } from "../lib/upload";
 import Avatar from "../components/Avatar";
-import { CameraIcon, PhoneIcon, SendArrow } from "../components/Icons";
+import { CameraIcon, PaletteIcon, PhoneIcon, SendArrow } from "../components/Icons";
+import DmThemeSheet from "../components/DmThemeSheet";
+import { dmThemeStyle, loadDmTheme, saveDmTheme, type DmTheme } from "../lib/dmTheme";
 import { useChatInput } from "../lib/useChatInput";
 
 const PAGE = 30;
@@ -25,6 +27,8 @@ const needsDivider = (prev: Message | undefined, cur: Message) =>
 
 export default function DmPage() {
   const { user } = useAuth();
+  const [theme, setTheme] = useState<DmTheme>(() => (user ? loadDmTheme(user.id) : { kind: "color", id: "white" }));
+  const [themeOpen, setThemeOpen] = useState(false);
   const { subscribe, setUnread } = useRealtime();
   const navigate = useNavigate();
   const [partner, setPartner] = useState<User | null | undefined>(undefined);
@@ -161,6 +165,8 @@ export default function DmPage() {
   };
 
 
+  const themeView = dmThemeStyle(theme);
+
   return (
     <div className="dm">
       <header className="dm-head">
@@ -170,6 +176,9 @@ export default function DmPage() {
           <strong>{partner?.nickname ?? "우리 대화"}</strong>
           {partner?.handle && <span className="muted small">@{partner.handle}</span>}
         </div>
+        <button className="icon-btn dm-theme-btn" onClick={() => setThemeOpen(true)} aria-label="채팅방 배경 바꾸기">
+          <PaletteIcon size={23} />
+        </button>
         {partner &&
           (partner.phone ? (
             <a className="icon-btn dm-call" href={`tel:${partner.phone}`} aria-label={`${partner.nickname}님에게 전화하기`}>
@@ -188,7 +197,8 @@ export default function DmPage() {
       </header>
 
       <div
-        className="dm-list"
+        className={`dm-list ${themeView.dark ? "dark" : ""} ${themeView.photo ? "photo" : ""} ${theme.kind === "color" && theme.id !== "white" ? "tinted" : ""}`}
+        style={themeView.style}
         ref={listRef}
         onScroll={(e) => e.currentTarget.scrollTop < 40 && loadOlder()}
         onClick={() => setSelected(null)}
@@ -260,6 +270,17 @@ export default function DmPage() {
         </form>
       )}
       {error && <p className="error dm-error">{error}</p>}
+      {themeOpen && user && (
+        <DmThemeSheet
+          value={theme}
+          onChange={(t) => {
+            const ok = saveDmTheme(user.id, t);
+            if (ok) setTheme(t);
+            return ok;
+          }}
+          onClose={() => setThemeOpen(false)}
+        />
+      )}
     </div>
   );
 }

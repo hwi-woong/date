@@ -370,3 +370,24 @@ textarea { resize: vertical; }
 /* DM 상단 통화 버튼 */
 .dm-call { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; color: var(--text); text-decoration: none; padding: 6px; }
 .dm-call.off { color: #c4c4c4; }
+
+/* DM 배경 테마 */
+.dm-theme-btn { margin-left: auto; display: inline-flex; align-items: center; padding: 6px; color: var(--text); }
+.dm-theme-btn + .dm-call { margin-left: 0; }
+.dm-list.photo { position: relative; }
+.dm-list.dark .dm-divider,
+.dm-list.photo .dm-divider { color: #fff; }
+.dm-list.dark .dm-divider, .dm-list.photo .dm-divider {
+  align-self: center; background: rgba(0,0,0,0.28); border-radius: 999px; padding: 3px 10px; width: fit-content; margin-left: auto; margin-right: auto;
+}
+.dm-list.dark .bubble:not(.mine), .dm-list.photo .bubble:not(.mine) { background: #fff; }
+.dm-list.tinted .bubble:not(.mine) { background: #fff; }
+.dm-list.dark .empty-state, .dm-list.photo .empty-state { color: #fff; }
+.dm-list.dark .dm-unread, .dm-list.photo .dm-unread { color: #ffe36e; }
+
+.dm-theme-sheet h3 { margin: 4px 0 8px; font-size: 16px; }
+.theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 8px; }
+.theme-swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: var(--text); }
+.theme-swatch .swatch { width: 52px; height: 52px; border-radius: 14px; border: 1px solid var(--line); }
+.theme-swatch.on .swatch { outline: 2.5px solid var(--pink); outline-offset: 2px; }
+.swatch-name { font-size: 12px; }
