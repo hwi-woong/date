@@ -2,8 +2,10 @@ import { Link, useNavigate } from "react-router-dom";
 
 /** 운영자 정보: 실제 이름·연락처로 바꿔 주세요 */
 const OPERATOR = "hilog 운영자";
-const CONTACT_URL = "https://github.com/hwi-woong/date/issues";
-const CONTACT_LABEL = "GitHub 문의 (github.com/hwi-woong/date/issues)";
+// 연락 메일: Vercel 환경 변수 VITE_CONTACT_EMAIL (없으면 GitHub 문의)
+const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim();
+const CONTACT_URL = CONTACT_EMAIL ? `mailto:${CONTACT_EMAIL}` : "https://github.com/hwi-woong/date/issues";
+const CONTACT_LABEL = CONTACT_EMAIL || "GitHub 문의 (github.com/hwi-woong/date/issues)";
 const EFFECTIVE = "2026년 12월 10일";
 
 export default function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
