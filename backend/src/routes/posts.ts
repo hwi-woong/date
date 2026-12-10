@@ -76,7 +76,7 @@ router.get(
         ...(q.date ? { date: q.date } : q.month ? { date: { startsWith: q.month } } : {}),
         ...(q.eventId ? { eventId: q.eventId } : {}),
       },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }], // 최근에 올린 게시물이 맨 위
       take: q.limit + 1,
       ...(q.cursor ? { cursor: { id: q.cursor }, skip: 0 } : {}),
     } satisfies Prisma.PostFindManyArgs;
@@ -158,7 +158,7 @@ router.get(
               { caption: { contains: words, mode: "insensitive" } },
             ],
       },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 60,
     } satisfies Prisma.PostFindManyArgs;
     if (view === "grid") {
