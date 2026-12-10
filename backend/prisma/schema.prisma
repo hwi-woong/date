@@ -132,6 +132,7 @@ model Media {
   key    String // 저장소 객체 키 (couples/<coupleId>/...)  → 응답 시 서명 URL로 변환
   type   String // image | video
   order  Int    @default(0)
+  hasThumbnail Boolean @default(false)
 }
 
 model Comment {

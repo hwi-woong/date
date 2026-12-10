@@ -8,12 +8,13 @@ import { z } from "zod";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { MEDIA_LIMITS, localPath, localSig, storage } from "../lib/storage.js";
+import { THUMBNAIL_MAX_BYTES, thumbnailKey } from "../lib/media.js";
 
 const router = Router();
 
 /**
  * POST /api/uploads/presign
- * { files: [{ name, type, size }] } → [{ key, type, uploadUrl }]
+ * { files: [{ name, type, size, thumbnailSize? }] } → [{ key, type, uploadUrl, thumbnailUploadUrl? }]
  * 브라우저는 uploadUrl로 PUT (Content-Type 헤더 포함) 후 key를 게시물 생성에 사용
  */
 router.post(
@@ -24,7 +25,10 @@ router.post(
     const { files } = z
       .object({
         files: z
-          .array(z.object({ name: z.string().max(255), type: z.string().max(100), size: z.number().int().positive() }))
+          .array(z.object({
+            name: z.string().max(255), type: z.string().max(100), size: z.number().int().positive(),
+            thumbnailSize: z.number().int().positive().max(THUMBNAIL_MAX_BYTES).optional(),
+          }))
           .min(1, "파일을 선택해주세요")
           .max(10, "한 번에 10개까지 올릴 수 있어요"),
       })
@@ -42,7 +46,13 @@ router.post(
           );
         const ext = path.extname(f.name).toLowerCase().replace(/[^.a-z0-9]/g, "").slice(0, 8);
         const key = `couples/${req.coupleId}/${month}/${crypto.randomBytes(12).toString("hex")}${ext}`;
-        return { key, type: kind, uploadUrl: await storage.presignUpload(key, f.type, f.size) };
+        const [uploadUrl, thumbnailUploadUrl] = await Promise.all([
+          storage.presignUpload(key, f.type, f.size),
+          f.thumbnailSize
+            ? storage.presignUpload(thumbnailKey(key), "image/jpeg", f.thumbnailSize).catch(() => undefined)
+            : undefined,
+        ]);
+        return { key, type: kind, uploadUrl, thumbnailUploadUrl };
       }),
     );
     res.json(result);

@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { placeFields } from "../lib/place.js";
-import { withUrls } from "../lib/storage.js";
+import { mediaView, signMedia } from "../lib/media.js";
 import { publish } from "../lib/realtime.js";
 import { notifyLater } from "../lib/push.js";
 
@@ -66,9 +66,10 @@ router.get(
         posts: { orderBy: { createdAt: "desc" }, include: { media: { orderBy: { order: "asc" } } } },
       },
     });
+    const urls = await signMedia(event.posts.flatMap((p) => p.media));
     res.json({
       ...event,
-      posts: await Promise.all(event.posts.map(async (p) => ({ ...p, media: await withUrls(p.media) }))),
+      posts: event.posts.map((p) => ({ ...p, media: p.media.map((m) => mediaView(m, urls)) })),
     });
   }),
 );

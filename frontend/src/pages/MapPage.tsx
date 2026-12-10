@@ -39,7 +39,7 @@ function markerIcon(s: Spot) {
   const img = s.posts.find((p) => p.thumb?.type === "image")?.thumb?.url;
   const count = s.posts.length + s.events.length;
   const html = img
-    ? `<div class="map-pin photo"><img src="${esc(img)}" alt="" />${count > 1 ? `<span>${count}</span>` : ""}</div>`
+    ? `<div class="map-pin photo"><img src="${esc(img)}" alt="" loading="lazy" decoding="async" />${count > 1 ? `<span>${count}</span>` : ""}</div>`
     : `<div class="map-pin dot">${count > 1 ? `<span>${count}</span>` : ""}</div>`;
   return L.divIcon({ html, className: "", iconSize: img ? [46, 46] : [22, 22], iconAnchor: img ? [23, 46] : [11, 11] });
 }
@@ -57,7 +57,12 @@ export default function MapPage() {
 
   useEffect(() => {
     if (!box.current || !data) return;
-    const map = L.map(box.current, { zoomControl: false, attributionControl: true }).setView([37.5665, 126.978], 11);
+    const map = L.map(box.current, { zoomControl: false, attributionControl: true });
+    if (spots.length) {
+      map.fitBounds(L.latLngBounds(spots.map((s) => [s.lat, s.lng])), { padding: [50, 50], maxZoom: 15, animate: false });
+    } else {
+      map.setView([37.5665, 126.978], 11);
+    }
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -65,7 +70,6 @@ export default function MapPage() {
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
     spots.forEach((s) => L.marker([s.lat, s.lng], { icon: markerIcon(s) }).on("click", () => setSelected(s)).addTo(map));
-    if (spots.length) map.fitBounds(L.latLngBounds(spots.map((s) => [s.lat, s.lng])), { padding: [50, 50], maxZoom: 15 });
     map.on("click", () => setSelected(null));
     return () => void map.remove();
   }, [data, spots]);

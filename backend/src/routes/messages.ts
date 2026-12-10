@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, wrap } from "../lib/http.js";
 import { requireAuth, requireCouple } from "../lib/auth.js";
 import { storage } from "../lib/storage.js";
+import { mediaPreview, signPreviews, thumbnailSelect } from "../lib/media.js";
 import { publish, subscribe } from "../lib/realtime.js";
 import { notifyLater } from "../lib/push.js";
 
@@ -11,7 +12,7 @@ const router = Router();
 router.use(requireAuth, requireCouple);
 
 const include = {
-  post: { select: { id: true, caption: true, date: true, media: { orderBy: { order: "asc" as const }, take: 1 } } },
+  post: { select: { id: true, caption: true, date: true, media: { orderBy: { order: "asc" as const }, take: 1, select: thumbnailSelect } } },
 };
 type Row = Awaited<ReturnType<typeof prisma.message.findFirstOrThrow<{ include: typeof include }>>>;
 
@@ -27,7 +28,7 @@ async function toView(m: Row) {
           id: m.post.id,
           caption: m.post.caption,
           date: m.post.date,
-          thumb: thumb ? { url: await storage.viewUrl(thumb.key), type: thumb.type } : null,
+          thumb: thumb ? mediaPreview(thumb, await signPreviews([thumb])) : null,
         }
       : null,
     hearted: m.hearted,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, type CalendarDay, type Couple, type DateEvent, type Post } from "../lib/api";
+import { api, type CalendarDay, type Couple, type DateEvent, type PostGridItem } from "../lib/api";
 import { celebrationsOn } from "../lib/celebrations";
 import { HeartOutline } from "../components/Icons";
 import { formatKo, monthGrid, toYm, toYmd, today } from "../lib/date";
@@ -144,13 +144,13 @@ export default function CalendarPage() {
 function DaySheet({ date, onClose, onChanged }: { date: string; onClose: () => void; onChanged: () => void }) {
   const navigate = useNavigate();
   const [events, setEvents] = useState<DateEvent[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [posts, setPosts] = useState<PostGridItem[]>([]);
   const [editing, setEditing] = useState<DateEvent | "new" | null>(null);
 
   const load = useCallback(async () => {
     const [ev, ps] = await Promise.all([
       api.get<DateEvent[]>(`/events?month=${date.slice(0, 7)}`),
-      api.get<{ items: Post[] }>(`/posts?date=${date}&limit=50`),
+      api.get<{ items: PostGridItem[] }>(`/posts?date=${date}&limit=50&view=grid`),
     ]);
     setEvents(ev.filter((e) => e.date === date));
     setPosts(ps.items);
@@ -220,8 +220,9 @@ function DaySheet({ date, onClose, onChanged }: { date: string; onClose: () => v
                   {posts.map((p) => (
                     <Link key={p.id} to={`/posts/${p.id}`} className="grid-item">
                       <Thumb media={p.media[0]} />
-                      {p.media.length > 1 && <span className="grid-multi">⧉</span>}
-                      {p.media[0]?.type === "video" && <span className="grid-multi">▶</span>}
+                      {(p.media[0]?.sourceType ?? p.media[0]?.type) === "video"
+                        ? <span className="grid-multi">▶</span>
+                        : (p.mediaCount ?? p.media.length) > 1 && <span className="grid-multi">⧉</span>}
                     </Link>
                   ))}
                 </div>

@@ -4,6 +4,7 @@ import { api, type Couple, type Message, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useRealtime } from "../lib/realtime";
 import { uploadMedia } from "../lib/upload";
+import { Thumb } from "../components/MediaView";
 import Avatar from "../components/Avatar";
 import { CameraIcon, PaletteIcon, PhoneIcon, SendArrow } from "../components/Icons";
 import DmThemeSheet from "../components/DmThemeSheet";
@@ -288,19 +289,14 @@ export default function DmPage() {
 function Bubble({ m, mine }: { m: Message; mine: boolean }) {
   if (m.media)
     return m.media.type === "video" ? (
-      <video className="bubble-media" src={m.media.url} controls playsInline preload="metadata" />
+      <video className="bubble-media" src={m.media.url} controls playsInline preload="none" />
     ) : (
       <img className="bubble-media" src={m.media.url} alt="" loading="lazy" />
     );
   if (m.post)
     return (
       <Link to={`/posts/${m.post.id}`} className="bubble-post" onClick={(e) => e.stopPropagation()}>
-        {m.post.thumb &&
-          (m.post.thumb.type === "video" ? (
-            <video src={`${m.post.thumb.url}#t=0.1`} muted preload="metadata" />
-          ) : (
-            <img src={m.post.thumb.url} alt="" loading="lazy" />
-          ))}
+        {m.post.thumb && <Thumb media={m.post.thumb} />}
         <span className="bubble-post-text">{m.post.caption || "우리의 추억"}</span>
       </Link>
     );

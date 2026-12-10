@@ -1,8 +1,7 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import Layout from "./components/Layout";
-import Splash from "./components/Splash";
 import AuthPage from "./pages/AuthPage";
 import KakaoCallbackPage from "./pages/KakaoCallbackPage";
 import SetHandlePage from "./pages/SetHandlePage";
@@ -17,25 +16,25 @@ import ActivityPage from "./pages/ActivityPage";
 import ProfileEditPage from "./pages/ProfileEditPage";
 import NotificationSettingsPage from "./pages/NotificationSettingsPage";
 import SearchPage from "./pages/SearchPage";
-import MapPage from "./pages/MapPage";
 import { RealtimeProvider } from "./lib/realtime";
 
+const MapPage = lazy(() => import("./pages/MapPage"));
+
+function LoadingScreen() {
+  return <p className="page muted" role="status">불러오는 중…</p>;
+}
+
 export default function App() {
-  const [splash, setSplash] = useState(true);
-  const hideSplash = useCallback(() => setSplash(false), []);
   return (
-    <>
-      <RealtimeProvider>
-        <AppRoutes />
-      </RealtimeProvider>
-      {splash && <Splash onDone={hideSplash} />}
-    </>
+    <RealtimeProvider>
+      <AppRoutes />
+    </RealtimeProvider>
   );
 }
 
 function AppRoutes() {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <LoadingScreen />;
 
   if (!user)
     return (
@@ -69,7 +68,7 @@ function AppRoutes() {
         <Route path="/me/edit" element={<ProfileEditPage />} />
         <Route path="/settings/notifications" element={<NotificationSettingsPage />} />
         <Route path="/search" element={<SearchPage />} />
-        <Route path="/map" element={<MapPage />} />
+        <Route path="/map" element={<Suspense fallback={<LoadingScreen />}><MapPage /></Suspense>} />
       </Route>
       <Route path="/dm" element={<DmPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
