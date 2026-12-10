@@ -5,12 +5,15 @@ import { formatKo, timeAgo } from "../lib/date";
 import MediaCarousel from "./MediaView";
 import Avatar from "./Avatar";
 import PlaceLink from "./PlaceLink";
-import PlaceEditSheet from "./PlaceEditSheet";
+import PostEditSheet from "./PostEditSheet";
+import { useAuth } from "../lib/auth";
 import { CommentIcon, HeartOutline, PaperPlane, PinIcon, ShareIcon } from "./Icons";
 
 export default function PostCard({ post, onChange }: { post: Post; onChange?: (p: Post) => void }) {
   const [p, setP] = useState(post);
-  const [editPlace, setEditPlace] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const { user: me } = useAuth();
+  const mine = me?.id === p.author.id;
 
   const toggleLike = async () => {
     const optimistic = { ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) };
@@ -59,18 +62,18 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
           </span>
         </div>
         <button
-          className={`place-edit-btn ${p.location ? "" : "empty"}`}
-          onClick={() => setEditPlace(true)}
-          aria-label={p.location ? "장소 수정" : "장소 추가"}
+          className={`place-edit-btn ${mine || p.location ? "" : "empty"}`}
+          onClick={() => setEditing(true)}
+          aria-label={mine ? "게시물 수정" : p.location ? "장소 수정" : "장소 추가"}
         >
-          <PinIcon size={16} />
-          {p.location ? "수정" : "장소 추가"}
+          {mine ? "수정" : <><PinIcon size={16} />{p.location ? "수정" : "장소 추가"}</>}
         </button>
       </header>
-      {editPlace && (
-        <PlaceEditSheet
+      {editing && (
+        <PostEditSheet
           post={p}
-          onClose={() => setEditPlace(false)}
+          canEditText={mine}
+          onClose={() => setEditing(false)}
           onSaved={(next) => {
             setP(next);
             onChange?.(next);

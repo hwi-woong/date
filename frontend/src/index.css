@@ -474,7 +474,11 @@ textarea { resize: vertical; }
   color: var(--muted); font: inherit; font-size: 12px; padding: 6px 4px; cursor: pointer; white-space: nowrap;
 }
 .place-edit-btn.empty { color: var(--pink); font-weight: 600; }
-.place-edit-sheet { display: flex; flex-direction: column; gap: 10px; }
-.place-edit-sheet .sheet-title { margin: 0; font-size: 16px; }
-.place-edit-sheet .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; }
-.place-edit-sheet .sheet-actions .btn.primary { flex: 1; }
+.post-edit-sheet { display: flex; flex-direction: column; gap: 10px; }
+.post-edit-sheet .sheet-title { margin: 0; font-size: 16px; }
+.post-edit-sheet .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.post-edit-sheet .sheet-actions .btn.primary { flex: 1; }
+
+.post-edit-sheet { max-height: 88dvh; overflow-y: auto; }
+.post-edit-sheet textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; resize: vertical; }
+.post-edit-sheet .sheet-actions .btn:not(.primary) { flex: 0 0 auto; }

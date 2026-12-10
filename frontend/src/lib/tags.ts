@@ -8,3 +8,7 @@ export const MAX_TAGS = 10;
 export const DEFAULT_TAGS = ["데이트", "카페", "맛집", "여행", "산책", "영화", "기념일", "선물", "드라이브", "집데이트"];
 
 export type Suggest = { tags: { tag: string; count: number }[]; places: { place: string; count: number }[] };
+
+/** 글 속 #태그 (서버의 captionTags와 같은 규칙) */
+export const captionTags = (caption: string | null | undefined) =>
+  [...(caption ?? "").matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => cleanTag(m[1])).filter(Boolean);
