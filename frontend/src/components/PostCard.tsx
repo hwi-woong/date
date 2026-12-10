@@ -5,10 +5,12 @@ import { formatKo, timeAgo } from "../lib/date";
 import MediaCarousel from "./MediaView";
 import Avatar from "./Avatar";
 import PlaceLink from "./PlaceLink";
-import { CommentIcon, HeartOutline, PaperPlane, ShareIcon } from "./Icons";
+import PlaceEditSheet from "./PlaceEditSheet";
+import { CommentIcon, HeartOutline, PaperPlane, PinIcon, ShareIcon } from "./Icons";
 
 export default function PostCard({ post, onChange }: { post: Post; onChange?: (p: Post) => void }) {
   const [p, setP] = useState(post);
+  const [editPlace, setEditPlace] = useState(false);
 
   const toggleLike = async () => {
     const optimistic = { ...p, likedByMe: !p.likedByMe, likeCount: p.likeCount + (p.likedByMe ? -1 : 1) };
@@ -56,7 +58,25 @@ export default function PostCard({ post, onChange }: { post: Post; onChange?: (p
             {p.location && <> · <PlaceLink place={p} /></>}
           </span>
         </div>
+        <button
+          className={`place-edit-btn ${p.location ? "" : "empty"}`}
+          onClick={() => setEditPlace(true)}
+          aria-label={p.location ? "장소 수정" : "장소 추가"}
+        >
+          <PinIcon size={16} />
+          {p.location ? "수정" : "장소 추가"}
+        </button>
       </header>
+      {editPlace && (
+        <PlaceEditSheet
+          post={p}
+          onClose={() => setEditPlace(false)}
+          onSaved={(next) => {
+            setP(next);
+            onChange?.(next);
+          }}
+        />
+      )}
       <MediaCarousel media={p.media} />
       <div className="post-actions">
         <button className={`icon-btn ${p.likedByMe ? "liked" : ""}`} onClick={toggleLike} aria-label="좋아요">

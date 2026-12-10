@@ -466,3 +466,15 @@ textarea { resize: vertical; }
 .map-card-post { flex: 0 0 76px; display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; font-size: 11px; text-align: center; }
 .map-card-post .thumb { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
 .map-card-event { margin: 8px 0 0; }
+
+/* 게시물 장소 수정 */
+.post-head-text { flex: 1; min-width: 0; }
+.place-edit-btn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px; border: none; background: none;
+  color: var(--muted); font: inherit; font-size: 12px; padding: 6px 4px; cursor: pointer; white-space: nowrap;
+}
+.place-edit-btn.empty { color: var(--pink); font-weight: 600; }
+.place-edit-sheet { display: flex; flex-direction: column; gap: 10px; }
+.place-edit-sheet .sheet-title { margin: 0; font-size: 16px; }
+.place-edit-sheet .sheet-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.place-edit-sheet .sheet-actions .btn.primary { flex: 1; }

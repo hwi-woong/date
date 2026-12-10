@@ -215,7 +215,6 @@ router.patch(
   "/:id",
   wrap(async (req, res) => {
     const post = await findOwned(String(req.params.id), req.coupleId!);
-    if (post.authorId !== req.userId) throw new HttpError(403, "작성자만 수정할 수 있습니다");
     const body = z
       .object({
         caption: z.string().max(2200).nullable().optional(),
@@ -225,6 +224,9 @@ router.patch(
         eventId: z.string().nullable().optional(),
       })
       .parse(req.body);
+    // 장소는 두 사람 모두 고칠 수 있고, 글·태그·날짜·일정은 작성자만
+    const placeOnly = Object.keys(body).every((k) => ["location", "address", "lat", "lng", "placeId"].includes(k));
+    if (post.authorId !== req.userId && !placeOnly) throw new HttpError(403, "작성자만 수정할 수 있습니다");
     const { tags, ...rest } = body;
     const updated = await prisma.post.update({
       where: { id: post.id },
