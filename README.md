@@ -37,12 +37,13 @@ npm run dev
 | 역할 | 서비스 | 주소 |
 |---|---|---|
 | 프론트 | Vercel (`frontend/`) | https://hilog-three.vercel.app |
-| 백엔드 | Render 웹 서비스 (`backend/`, 싱가포르) | https://hilog-api.onrender.com |
+| 백엔드 | Render 웹 서비스 (`backend/`, 싱가포르, Starter 0.5 CPU) | https://hilog-api.onrender.com |
 | DB | Supabase Postgres (싱가포르) | Session pooler로 접속 |
 | 사진·영상 | Supabase Storage (비공개 버킷 `media`) | 서명된 URL로만 접근 |
 
 - **배포 방법**: main에 push하면 Vercel은 자동 배포됩니다. Render는 자동 배포가 연결돼 있지 않아 대시보드에서 **Manual Deploy → Deploy latest commit**을 눌러야 합니다.
-- **서버 잠들기 방지**: Render 무료 서버는 15분 동안 요청이 없으면 잠들어 첫 요청이 50초 정도 느려집니다. `.github/workflows/keep-awake.yml`이 10분마다 `/api/health`를 호출해 깨워 둡니다.
+- **서버 요금제**: Render Starter($7/월, 0.5 CPU)라 잠들지 않습니다. `.github/workflows/keep-awake.yml`(10분마다 `/api/health` 호출)은 무료 요금제로 돌아갈 때를 위해 남겨 둔 것입니다.
+- **알림 로그**: Render 로그에서 `push sent`(전송) · `push failed`(실패·이유) · `push skipped`(연인이 앱 보는 중) · `push received on device`(휴대폰 도착 확인)로 알림 흐름을 볼 수 있습니다.
 - **업로드 한도**: Supabase 무료 플랜 제한으로 사진 30MB, 동영상 50MB까지.
 - **상태 확인**: `GET /api/health` → `{"ok":true,"storage":"supabase"}`
 
@@ -55,7 +56,7 @@ npm run dev
 
 ### 2. Render (백엔드)
 1. New → Web Service → Public Git Repository에 이 레포 주소 입력
-2. Root Directory `backend`, Region Singapore, Instance Free
+2. Root Directory `backend`, Region Singapore, Compute Starter (Free도 동작하지만 잠들기 때문에 keep-awake 필요)
 3. Build Command `npm install && npm run build`, Start Command `npm start` (`prisma migrate deploy` 후 서버 시작 → DB 테이블 자동 생성)
 4. Environment Variables:
    - `DATABASE_URL` = 위 Session pooler 문자열
@@ -100,7 +101,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
 
 - 카카오로만 가입·로그인 → 가입 직후 닉네임과 인스타그램 아이디(선택, 건너뛰기 가능) 설정
   - 아이디·비밀번호 로그인은 개발·테스트용 (`ALLOW_PASSWORD_AUTH=true`, 로컬 개발 화면에서만 보임)
-- 프로필 편집: 우리 탭에서 내 사진 누르기 → 사진·닉네임·인스타그램 아이디
+- 프로필 편집: 우리 탭에서 내 사진 누르기 → 사진·닉네임·인스타그램 아이디·생일·전화번호(선택, 연인에게만 보임)
 - 자동 로그인: 액세스 토큰(15분) + 리프레시 토큰(60일, 사용할 때마다 연장·회전)
 - 앱 시작 시 2초 hilog 스플래시
 - 커플 연결: 한 명이 커플 공간을 만들면 8자리 초대 코드 발급 → 연인이 코드로 합류
@@ -109,11 +110,18 @@ https://developers.kakao.com 앱 `hilog` 기준:
 - 데이트 일정 CRUD (제목·날짜·시간·장소·메모)
 - 장소: 장소명 검색 또는 현재 위치 주변 장소(음식점·카페·명소·문화시설) 선택 → 주소·좌표 저장, 카카오맵 링크
 - 추억 게시물: 사진/동영상 최대 10개, 캡션·장소·일정 연결, 업로드 진행률
+- 해시태그: 올릴 때 자주 쓴 태그·추천 태그를 누르거나 직접 입력(최대 10개), 글 속 `#태그`도 자동 저장. 게시물의 태그를 누르면 검색
+- 검색 (상단 돋보기): 해시태그(`#카페`)나 장소 이름·지역(`성수`, `영등포`)·글 내용으로 추억 찾기. 자주 쓴 태그와 갔던 곳 목록 제공
 - 피드(무한 스크롤), 좋아요, 댓글, 프로필 그리드
 - 프로필에 인스타그램 링크, 게시물을 휴대폰 공유 시트로 인스타 등에 공유
-- DM (하단 탭): 연인과 실시간 대화, 사진·영상 보내기, 게시물 공유, 읽음 표시, 더블탭 하트, 보내기 취소
+- DM (하단 탭): 연인과 실시간 대화, 사진·영상 보내기, 게시물 공유, 더블탭 하트, 보내기 취소
+  - 안 읽은 내 메시지 옆에 "1" 표시 (연인이 읽으면 사라짐)
+  - 상단 통화 버튼: 연인이 프로필에 전화번호를 넣으면 바로 전화 연결 (카카오에서 전화번호를 받으려면 카카오싱크·사업자 필요해 직접 입력 방식)
+  - 채팅방 배경: 색 테마 12가지 또는 앨범 사진 (그 휴대폰에만 저장)
+  - 한글 입력 중 보내도 글자가 깨지지 않음 (댓글도 동일)
 - 알림 (상단 하트): 연인의 좋아요·댓글·새 추억·새 일정, 새 알림 개수 실시간 표시
-- 휴대폰 알림 (웹 푸시): 앱을 닫아도 DM·좋아요·댓글·새 추억·새 일정 알림. 우리 탭 → '휴대폰 알림' 켜기
+- 휴대폰 알림 (웹 푸시): 앱을 닫아도 DM·좋아요·댓글·새 추억·새 일정 알림. 상단 종 → '휴대폰 알림' 켜기, '테스트 알림 보내기'로 확인
+  - 앱이 백그라운드로 가면 실시간 연결을 끊어, 아이폰에서도 앱을 닫으면 알림이 감
   - 안드로이드: 크롬에서 바로 켜기 가능
   - 아이폰(iOS 16.4+): Safari 공유 → '홈 화면에 추가' 후, 홈 화면의 hilog에서 켜기
 - 기념일·생일 축하 알림: 100일 단위(100일, 200일 …)와 1주년·2주년 … 에 두 사람 모두에게, 생일에는 본인에게 축하 + 연인에게 "오늘은 ○○ 생일" 알림 (한국 시간 오전 9시 이후 하루 한 번). 캘린더에 기념일·생일 표시, 당일 축하 배너
@@ -127,7 +135,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
 | POST | `/api/auth/signup` · `/api/auth/login` | 개발용 가입 / 로그인 (`ALLOW_PASSWORD_AUTH=true` 일 때만) |
 | POST | `/api/auth/refresh` · `/api/auth/logout` | 토큰 갱신(회전) / 로그아웃 |
 | GET · POST | `/api/auth/kakao/url` · `/api/auth/kakao` | 카카오 인가 URL / 인가 코드로 로그인 |
-| GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·인스타 아이디·프로필 사진(`avatarKey`)·`profileDone` 수정 |
+| GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·인스타 아이디·프로필 사진(`avatarKey`)·`birthday`(MM-DD)·`phone`·`profileDone` 수정 |
 | POST | `/api/uploads/avatar` | 프로필 사진 업로드용 서명 URL (`type`, `size`) |
 | POST | `/api/couple` · `/api/couple/join` | 커플 공간 생성 / 초대 코드로 합류 |
 | GET/PATCH | `/api/couple` | 커플 정보 / 사귄 날 수정 |
@@ -135,7 +143,9 @@ https://developers.kakao.com 앱 `hilog` 기준:
 | CRUD | `/api/events` | 데이트 일정 (`?month=`) |
 | POST | `/api/uploads/presign` | 업로드용 서명 URL 발급 (`files: [{name,type,size}]`) |
 | GET/POST | `/api/posts` | 게시물 목록(`?month` `?date` `?eventId` `?cursor`) / 생성(JSON, `media: [{key,type}]`) |
-| GET/PATCH/DELETE | `/api/posts/:id` | 게시물 |
+| GET | `/api/posts/search?q=` | 해시태그(`#태그`)·장소·주소·글 내용으로 검색 |
+| GET | `/api/posts/suggest` | 자주 쓴 해시태그·갔던 장소 (검색·올리기 화면용) |
+| GET/PATCH/DELETE | `/api/posts/:id` | 게시물 (생성·수정 시 `tags: string[]`) |
 | POST | `/api/posts/:id/like` | 좋아요 토글 |
 | GET/POST | `/api/messages` | DM 목록(`?before=`) / 보내기(`text`·`media`·`postId`) |
 | GET | `/api/messages/stream` | 실시간 이벤트 (SSE: message·read·heart·unsend·activity) |
@@ -143,10 +153,15 @@ https://developers.kakao.com 앱 `hilog` 기준:
 | GET/POST | `/api/activity` · `/api/activity/seen` | 알림 목록 / 확인 처리 |
 | GET | `/api/places/search?query=` · `/api/places/nearby?lat=&lng=` | 장소 검색 / 현재 위치 주변 장소 |
 | GET/POST/DELETE | `/api/posts/:id/comments` | 댓글 |
+| GET/POST | `/api/push/key` · `/api/push/subscribe` · `/api/push/unsubscribe` | 휴대폰 알림 키 / 등록 / 해제 |
+| POST | `/api/push/test` | 내 기기로 테스트 알림 (결과 반환) |
+| POST | `/api/push/ack` | 휴대폰이 알림을 받았다는 확인 (로그용, 로그인 불필요) |
 
 ## 앞으로 할 것
 
 - 백엔드를 여러 대로 늘릴 때 실시간 이벤트를 Redis 또는 Postgres LISTEN/NOTIFY로 전환 (지금은 서버 한 대 메모리)
 - R2 수명 주기 규칙으로 게시물에 연결되지 않은 업로드 정리
-- 이미지 리사이즈/썸네일, 동영상 썸네일 생성
-- 기념일 자동 표시 (100일, 1주년 …), 알림
+- 사진을 올릴 때 줄이기(긴 변 2048px) + 캘린더·검색용 작은 썸네일 (지금은 원본을 그대로 표시해 느릴 수 있음)
+- 동영상 썸네일 생성
+- 게시물 수정 화면에서 해시태그 바꾸기
+- 카카오 비즈 앱 전환 시 생일 자동 입력
