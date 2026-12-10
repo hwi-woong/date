@@ -92,6 +92,13 @@ https://developers.kakao.com 앱 `hilog` 기준:
 
 > 인스타그램 계정 자체로 로그인(OAuth)은 비즈니스/크리에이터 계정만 가능해서, 아이디만 로그인 ID로 사용합니다.
 
+## 구글 로그인 설정
+1. Google Cloud Console → API 및 서비스 → OAuth 동의 화면: 앱 이름·지원 메일·개인정보처리방침(`https://hilog-three.vercel.app/privacy`), 범위는 `openid`, `profile`만. 다 되면 **프로덕션으로 게시**
+2. 사용자 인증 정보 → OAuth 클라이언트 ID (웹 애플리케이션)
+   - 승인된 JavaScript 원본: `https://hilog-three.vercel.app`
+   - 승인된 리디렉션 URI: `https://hilog-three.vercel.app/auth/google/callback` (로컬: `http://localhost:5173/auth/google/callback`)
+3. Render 환경 변수: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` = 위 리디렉션 URI
+
 ## 휴대폰에 설치하기
 
 - **아이폰**: Safari로 https://hilog-three.vercel.app 접속 → 공유 버튼 → **홈 화면에 추가**. 휴대폰 알림은 홈 화면의 hilog로 열어야 켤 수 있어요 (iOS 16.4 이상)
@@ -99,7 +106,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
 
 ## 기능 (MVP)
 
-- 카카오로만 가입·로그인 → 가입 직후 닉네임과 인스타그램 아이디(선택, 건너뛰기 가능) 설정
+- 카카오 또는 구글로 가입·로그인 → 가입 직후 닉네임과 인스타그램 아이디(선택, 건너뛰기 가능) 설정 (구글 버튼은 서버에 `GOOGLE_*` 값이 있을 때만 표시)
   - 아이디·비밀번호 로그인은 개발·테스트용 (`ALLOW_PASSWORD_AUTH=true`, 로컬 개발 화면에서만 보임)
 - 프로필 편집: 우리 탭에서 내 사진 누르기 → 사진·닉네임·인스타그램 아이디·생일·전화번호(선택, 연인에게만 보임)
 - 자동 로그인: 액세스 토큰(15분) + 리프레시 토큰(60일, 사용할 때마다 연장·회전)
@@ -141,6 +148,8 @@ https://developers.kakao.com 앱 `hilog` 기준:
 | POST | `/api/auth/signup` · `/api/auth/login` | 개발용 가입 / 로그인 (`ALLOW_PASSWORD_AUTH=true` 일 때만) |
 | POST | `/api/auth/refresh` · `/api/auth/logout` | 토큰 갱신(회전) / 로그아웃 |
 | GET · POST | `/api/auth/kakao/url` · `/api/auth/kakao` | 카카오 인가 URL / 인가 코드로 로그인 |
+| GET · POST | `/api/auth/google/url` · `/api/auth/google` | 구글 인가 URL / 인가 코드로 로그인 |
+| GET | `/api/auth/providers` | 쓸 수 있는 로그인 방법 (`{kakao, google}`) |
 | POST | `/api/auth/me/delete` | 회원 탈퇴 (`confirm: "탈퇴"`). 내 게시물·사진·댓글·좋아요·보낸 DM 삭제, 연인이 있으면 커플 공간 유지 |
 | GET/PATCH | `/api/auth/me` | 내 정보 / 닉네임·인스타 아이디·프로필 사진(`avatarKey`)·`birthday`(MM-DD)·`phone`·`profileDone` 수정 |
 | POST | `/api/uploads/avatar` | 프로필 사진 업로드용 서명 URL (`type`, `size`) |

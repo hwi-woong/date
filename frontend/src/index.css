@@ -582,3 +582,6 @@ textarea { min-height: 96px; line-height: 1.45; }
 .share-sheet p { margin: 0; }
 .share-row { display: flex; gap: 8px; }
 .share-row .btn { flex: 1; }
+
+/* 구글 로그인 버튼 */
+.btn.google { background: #fff; border: 1px solid #dadce0; color: #1f1f1f; gap: 8px; }

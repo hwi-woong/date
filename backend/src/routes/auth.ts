@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma.js";
 import { HttpError, publicUser, wrap } from "../lib/http.js";
 import { issueTokens, requireAuth, revokeRefresh, rotateRefresh } from "../lib/auth.js";
 import { kakaoAuthorizeUrl, kakaoEnabled, kakaoProfileFromCode } from "../lib/kakao.js";
+import { googleAuthorizeUrl, googleEnabled, googleProfileFromCode } from "../lib/google.js";
 import { avatarKeyOf, avatarPath, storage } from "../lib/storage.js";
 import { deleteAccount } from "../lib/deleteAccount.js";
 
@@ -93,6 +94,33 @@ router.post(
     const { refreshToken } = z.object({ refreshToken: z.string().optional() }).parse(req.body ?? {});
     if (refreshToken) await revokeRefresh(refreshToken);
     res.status(204).end();
+  }),
+);
+
+// 쓸 수 있는 로그인 방법 (로그인 화면 버튼 표시용)
+router.get("/providers", (_req, res) => {
+  res.json({ kakao: kakaoEnabled(), google: googleEnabled() });
+});
+
+// 구글 로그인 1단계: 인가 URL
+router.get("/google/url", (req, res) => {
+  if (!googleEnabled()) return res.status(503).json({ message: "구글 로그인이 아직 설정되지 않았어요" });
+  res.json({ url: googleAuthorizeUrl(String(req.query.state ?? "")) });
+});
+
+// 구글 로그인 2단계: 인가 코드로 로그인/가입
+router.post(
+  "/google",
+  wrap(async (req, res) => {
+    if (!googleEnabled()) throw new HttpError(503, "구글 로그인이 아직 설정되지 않았어요");
+    const { code } = z.object({ code: z.string().min(1) }).parse(req.body);
+    const profile = await googleProfileFromCode(code);
+    const user =
+      (await prisma.user.findUnique({ where: { googleId: profile.id } })) ??
+      (await prisma.user.create({
+        data: { googleId: profile.id, nickname: profile.nickname?.slice(0, 20) ?? "hilog 사용자", avatarUrl: profile.avatarUrl },
+      }));
+    res.json(await authResponse(user.id));
   }),
 );
 

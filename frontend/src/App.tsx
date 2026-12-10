@@ -4,6 +4,7 @@ import { useAuth } from "./lib/auth";
 import Layout from "./components/Layout";
 import AuthPage from "./pages/AuthPage";
 import KakaoCallbackPage from "./pages/KakaoCallbackPage";
+import GoogleCallbackPage from "./pages/GoogleCallbackPage";
 import SetHandlePage from "./pages/SetHandlePage";
 import ConnectPage from "./pages/ConnectPage";
 import CalendarPage from "./pages/CalendarPage";
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path="/login" element={<AuthPage mode="login" />} />
         {import.meta.env.DEV && <Route path="/signup" element={<AuthPage mode="signup" />} />}
         <Route path="/auth/kakao/callback" element={<KakaoCallbackPage />} />
+        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="/terms" element={<div className="app">{legal("terms")}</div>} />
         <Route path="/privacy" element={<div className="app">{legal("privacy")}</div>} />
         <Route path="*" element={<Navigate to="/login" replace />} />

@@ -40,7 +40,7 @@ function Terms() {
 
       <h3>제3조 (가입과 계정)</h3>
       <ul>
-        <li>이용자는 카카오 계정으로 가입·로그인합니다.</li>
+        <li>이용자는 카카오 또는 구글 계정으로 가입·로그인합니다. 같은 사람이라도 카카오와 구글로 각각 가입하면 서로 다른 계정이 됩니다.</li>
         <li>만 14세 미만은 가입할 수 없습니다.</li>
         <li>계정은 본인만 사용해야 하며, 다른 사람에게 빌려주거나 넘길 수 없습니다.</li>
       </ul>
@@ -81,8 +81,8 @@ function Privacy() {
       <table className="legal-table">
         <thead><tr><th>항목</th><th>목적</th></tr></thead>
         <tbody>
-          <tr><td>카카오 회원번호</td><td>가입·로그인, 본인 계정 구분</td></tr>
-          <tr><td>닉네임, 프로필 사진, 인스타그램 아이디(선택)</td><td>프로필 표시</td></tr>
+          <tr><td>카카오 회원번호 또는 구글 계정 고유번호 (이메일은 받지 않음)</td><td>가입·로그인, 본인 계정 구분</td></tr>
+          <tr><td>닉네임, 프로필 사진(가입 시 카카오·구글에서 받은 것 또는 직접 올린 것), 인스타그램 아이디(선택)</td><td>프로필 표시</td></tr>
           <tr><td>생일(선택, 월·일)</td><td>생일 축하 알림, 캘린더 표시</td></tr>
           <tr><td>휴대폰 번호(선택)</td><td>DM의 통화 버튼 (연인에게만 보임)</td></tr>
           <tr><td>사진·동영상·글·댓글·메시지·일정·해시태그</td><td>커플 기록 서비스 제공</td></tr>
@@ -108,6 +108,7 @@ function Privacy() {
           <tr><td>Render Services, Inc. (싱가포르 리전)</td><td>서버 운영</td></tr>
           <tr><td>Vercel Inc. (미국 등 전 세계 CDN)</td><td>앱 화면 전송</td></tr>
           <tr><td>카카오 (대한민국)</td><td>로그인, 장소 검색</td></tr>
+          <tr><td>Google LLC (미국)</td><td>구글 로그인</td></tr>
           <tr><td>Apple·Google·Mozilla 등 브라우저 알림 서비스</td><td>휴대폰 알림 전달 (알림 내용 일부)</td></tr>
         </tbody>
       </table>

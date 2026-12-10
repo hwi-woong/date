@@ -12,6 +12,7 @@ model User {
   handle    String?  @unique // 로그인 아이디 (인스타그램 아이디)
   password  String?  // 카카오 가입자는 null
   kakaoId   String?  @unique
+  googleId  String?  @unique // 구글 로그인 고유번호 (sub)
   nickname  String
   avatarUrl String?
   birthday  String?  // 생일 (MM-DD), 축하 알림에 사용

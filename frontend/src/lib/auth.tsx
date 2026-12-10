@@ -7,6 +7,7 @@ type AuthState = {
   login: (handle: string, password: string) => Promise<void>;
   signup: (handle: string, password: string, nickname: string) => Promise<void>;
   loginWithKakao: (code: string) => Promise<void>;
+  loginWithGoogle: (code: string) => Promise<void>;
   setUser: (u: User) => void;
   logout: () => void;
   refresh: () => Promise<void>;
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signup: async (handle, password, nickname) =>
       handleAuth(await api.post("/auth/signup", { handle, password, nickname })),
     loginWithKakao: async (code) => handleAuth(await api.post("/auth/kakao", { code })),
+    loginWithGoogle: async (code) => handleAuth(await api.post("/auth/google", { code })),
     logout: () => {
       const refreshToken = tokenStore.refresh();
       if (refreshToken) api.post("/auth/logout", { refreshToken }).catch(() => {});
