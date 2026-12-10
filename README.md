@@ -41,7 +41,7 @@ npm run dev
 | DB | Supabase Postgres (싱가포르) | Session pooler로 접속 |
 | 사진·영상 | Supabase Storage (비공개 버킷 `media`) | 서명된 URL로만 접근 |
 
-- **배포 방법**: main에 push하면 Vercel은 자동 배포됩니다. Render는 자동 배포가 연결돼 있지 않아 대시보드에서 **Manual Deploy → Deploy latest commit**을 눌러야 합니다.
+- **배포 방법**: main에 push하면 Vercel(프론트)과 Render(백엔드, GitHub 연결 + Auto-Deploy On Commit) 모두 자동 배포됩니다. Render는 `backend/` 안의 파일이 바뀔 때만 다시 배포합니다.
 - **서버 요금제**: Render Starter($7/월, 0.5 CPU)라 잠들지 않습니다. `.github/workflows/keep-awake.yml`(10분마다 `/api/health` 호출)은 무료 요금제로 돌아갈 때를 위해 남겨 둔 것입니다.
 - **알림 로그**: Render 로그에서 `push sent`(전송) · `push failed`(실패·이유) · `push skipped`(연인이 앱 보는 중) · `push received on device`(휴대폰 도착 확인)로 알림 흐름을 볼 수 있습니다.
 - **업로드 한도**: Supabase 무료 플랜 제한으로 사진 30MB, 동영상 50MB까지.
