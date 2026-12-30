@@ -5,8 +5,15 @@ import { notifyUsers, type PushPayload } from "./push.js";
  * 기념일·생일 축하 알림.
  * - 100일 단위 (100일, 200일 …), 1주년·2주년 …  → 커플 두 사람 모두에게
  * - 생일 → 본인에게 "생일 축하해요", 연인에게 "오늘은 ○○ 생일이에요"
+ * - 새해 첫날·크리스마스 → 연결된 커플 두 사람 모두에게
  * 한국 시간 오전 9시 이후 하루 한 번. 전송 기록(CelebrationLog)으로 중복을 막는다.
  */
+
+/** 모든 커플에게 알림을 보내는 날 (월-일). 다른 날을 추가하려면 여기에 한 줄 더하면 됨 */
+const HOLIDAYS: Record<string, { title: string; body: string }> = {
+  "01-01": { title: "새해 복 많이 받으세요 🎉", body: "올해도 둘이 함께 행복한 추억을 만들어보세요" },
+  "12-25": { title: "메리 크리스마스 🎄", body: "둘이 함께한 크리스마스를 추억으로 남겨보세요" },
+};
 
 const SEND_FROM_HOUR_KST = 9;
 const CHECK_EVERY_MS = 10 * 60 * 1000;
@@ -65,6 +72,16 @@ export async function runCelebrations(now = new Date()) {
       url: "/",
       tag: `anniv-${ymd}`,
     });
+  }
+
+  // 새해 첫날·크리스마스 (사귄 날을 입력하지 않은 커플에게도 보냄)
+  const holiday = HOLIDAYS[ymd.slice(5)];
+  if (holiday) {
+    const all = await prisma.couple.findMany({ select: { id: true, users: { select: { id: true } } } });
+    for (const c of all) {
+      if (c.users.length < 2) continue;
+      await send(`holiday:${c.id}:${ymd}`, c.users.map((u) => u.id), { ...holiday, url: "/", tag: `holiday-${ymd}` });
+    }
   }
 
   // 생일
