@@ -46,7 +46,11 @@ function SantaHat({ className }: { className?: string }) {
 export function Wordmark({ size = 48 }: { size?: number }) {
   return (
     <h1 className="wordmark" style={{ fontSize: size }}>
-      {isChristmasSeason() && <SantaHat className="wordmark-hat" />}
+      {isChristmasSeason() && (
+        <span className="wordmark-hat-anchor">
+          <SantaHat className="wordmark-hat" />
+        </span>
+      )}
       hilog
     </h1>
   );

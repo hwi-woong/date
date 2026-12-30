@@ -478,7 +478,8 @@ textarea { resize: vertical; }
 @keyframes cal-in-left { from { transform: translateX(-40px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 
 /* 크리스마스 산타 모자 (12월 1일~25일, 앱 안 로고만) */
-.wordmark { position: relative; }
+/* 폭 0인 기준점을 글자 바로 앞에 두어, 가운데 정렬된 로그인 화면에서도 모자가 h에 붙음 */
+.wordmark-hat-anchor { position: relative; display: inline-block; width: 0; height: 1.1em; vertical-align: top; }
 .wordmark-hat { position: absolute; width: 0.72em; height: auto; left: -0.2em; top: -0.36em; transform: rotate(-22deg); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,0.18)); pointer-events: none; }
 
 /* ================================================================
