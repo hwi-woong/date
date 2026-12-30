@@ -14,6 +14,7 @@ export function anniversaryOn(startDate: string, ymd: string) {
 
 /** 커플이 자주 챙기는 날 (월-일 → 이름·짧은 이름·이모지) */
 export const COUPLE_DAYS: Record<string, { name: string; short: string; emoji: string }> = {
+  "01-01": { name: "새해 첫날", short: "새해", emoji: "🎉" },
   "01-14": { name: "다이어리데이", short: "다이어리", emoji: "📔" },
   "02-14": { name: "발렌타인데이", short: "발렌타인", emoji: "🍫" },
   "03-14": { name: "화이트데이", short: "화이트", emoji: "🍬" },
