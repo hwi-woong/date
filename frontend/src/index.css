@@ -442,6 +442,7 @@ textarea { resize: vertical; }
 .map-summary strong { color: var(--pink); }
 .map-box { flex: 1; min-height: 300px; z-index: 0; }
 .map-empty { position: absolute; top: 50%; left: 0; right: 0; text-align: center; padding: 0 24px; z-index: 500; pointer-events: none; }
+.map-pin-btn { display: block; padding: 0; border: 0; background: none; cursor: pointer; }
 .map-pin { box-sizing: border-box; position: relative; }
 .map-pin.photo { width: 46px; height: 46px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.35); background: #fff; }
 .map-pin.photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; display: block; }

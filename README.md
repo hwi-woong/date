@@ -70,7 +70,7 @@ npm run dev
 
 ### 3. Vercel (프론트)
 1. Add New → Project → 이 레포 Import, Root Directory `frontend` (Vite 자동 인식)
-2. Environment Variables: `VITE_API_URL` = `https://hilog-api.onrender.com`
+2. Environment Variables: `VITE_API_URL` = `https://hilog-api.onrender.com`, `VITE_KAKAO_JS_KEY` = 카카오 JavaScript 키 (데이트 지도용)
 3. 값을 바꾸면 다시 배포해야 반영됩니다 (빌드할 때 코드에 들어감)
 
 ### (선택) Cloudflare R2로 저장소 바꾸기
@@ -87,8 +87,9 @@ https://developers.kakao.com 앱 `hilog` 기준:
    - `http://localhost:5173/auth/kakao/callback` (로컬 개발)
 4. 같은 화면 아래 클라이언트 시크릿 → 카카오 로그인 코드가 `KAKAO_CLIENT_SECRET`
 5. 카카오 로그인 → 동의항목: 닉네임·프로필 사진 (선택 동의)
-6. 제품 설정 → 카카오맵 → 사용 설정 ON (장소 검색용)
+6. 제품 설정 → 카카오맵 → 사용 설정 ON (장소 검색, 데이트 지도용)
 7. REST API 키는 `KAKAO_REST_API_KEY` — 로그인과 장소 검색(카카오 로컬 API)에 같이 쓰입니다. 키가 없으면 장소는 이름만 직접 입력돼요.
+8. 앱 → 플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인에 `https://hilog-three.vercel.app`, `http://localhost:5173` 등록. 키 값은 Vercel의 `VITE_KAKAO_JS_KEY` — 데이트 지도에 쓰입니다.
 
 > 인스타그램 계정 자체로 로그인(OAuth)은 비즈니스/크리에이터 계정만 가능해서, 아이디만 로그인 ID로 사용합니다.
 
@@ -114,7 +115,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
 - 커플 연결: 한 명이 커플 공간을 만들면 8자리 초대 코드 발급 → 연인이 코드로 합류
 - 사귄 날 설정 → D-day 표시 (처음 한 번만 정할 수 있고 이후 수정 불가)
 - 캘린더: 월별 보기(좌우로 밀어서 달 넘기기), 날짜 칸에 그날 추억 사진 최대 4장(2장이면 2분할, 4장이면 4분할)·일정 표시, 날짜 탭 → 일정/추억 시트
-- 데이트 지도 (상단 지도 아이콘): 장소를 넣은 추억·일정을 지도에 사진 핀으로 표시, 핀을 누르면 그곳의 추억 목록 (OpenStreetMap)
+- 데이트 지도 (상단 지도 아이콘): 장소를 넣은 추억·일정을 지도에 사진 핀으로 표시, 핀을 누르면 그곳의 추억 목록 (카카오맵. `VITE_KAKAO_JS_KEY`가 없거나 카카오맵을 불러오지 못하면 OpenStreetMap)
 - 데이트 일정 CRUD (제목·날짜·시간·장소·메모)
 - 장소: 장소명 검색 또는 현재 위치 주변 장소(음식점·카페·명소·문화시설) 선택 → 주소·좌표 저장, 카카오맵 링크
 - 추억 게시물: 사진/동영상 최대 10개, 캡션·장소·일정 연결, 업로드 진행률

@@ -107,7 +107,7 @@ function Privacy() {
           <tr><td>Supabase Inc. (싱가포르 리전)</td><td>데이터베이스, 사진·동영상 저장</td></tr>
           <tr><td>Render Services, Inc. (싱가포르 리전)</td><td>서버 운영</td></tr>
           <tr><td>Vercel Inc. (미국 등 전 세계 CDN)</td><td>앱 화면 전송</td></tr>
-          <tr><td>카카오 (대한민국)</td><td>로그인, 장소 검색</td></tr>
+          <tr><td>카카오 (대한민국)</td><td>로그인, 장소 검색, 지도 표시</td></tr>
           <tr><td>Google LLC (미국)</td><td>구글 로그인</td></tr>
           <tr><td>Apple·Google·Mozilla 등 브라우저 알림 서비스</td><td>휴대폰 알림 전달 (알림 내용 일부)</td></tr>
         </tbody>
