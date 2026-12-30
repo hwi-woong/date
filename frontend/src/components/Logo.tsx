@@ -28,9 +28,25 @@ export function LogoMark({ size = 80 }: { size?: number }) {
   );
 }
 
+/** 산타 모자를 씌우는 기간: 12월 1일~25일 (기기 시간 기준, 매년 자동) */
+export const isChristmasSeason = (d = new Date()) => d.getMonth() === 11 && d.getDate() <= 25;
+
+/** 산타 모자 (빨간 고깔 + 흰 털 테두리 + 방울) */
+function SantaHat({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 52" aria-hidden>
+      <path d="M8 40 C 12 22, 24 8, 40 6 C 50 5, 57 12, 58 22 C 52 16, 46 15, 42 18 C 46 26, 48 33, 50 40 Z" fill="#e3263c" />
+      <path d="M40 6 C 48 5.5, 54 10, 56 17 C 50 13, 45 12.5, 41.5 15 Z" fill="#b8172b" opacity="0.6" />
+      <rect x="4" y="36" width="50" height="12" rx="6" fill="#fff" stroke="#f0e6e6" strokeWidth="1" />
+      <circle cx="58" cy="24" r="6" fill="#fff" stroke="#f0e6e6" strokeWidth="1" />
+    </svg>
+  );
+}
+
 export function Wordmark({ size = 48 }: { size?: number }) {
   return (
     <h1 className="wordmark" style={{ fontSize: size }}>
+      {isChristmasSeason() && <SantaHat className="wordmark-hat" />}
       hilog
     </h1>
   );

@@ -137,7 +137,7 @@ https://developers.kakao.com 앱 `hilog` 기준:
   - 생일은 가입 직후 화면이나 프로필 편집에서 입력 (선택)
 - 커플 기념일 표시: 다이어리·발렌타인·화이트·로즈·키스·실버·그린·포토·와인·무비·허그데이(매달 14일), 빼빼로데이, 크리스마스 이브·크리스마스를 캘린더에 연한 분홍으로, 당일엔 배너로 (`frontend/src/lib/celebrations.ts`의 `COUPLE_DAYS`)
 - 홈 화면에 앱처럼 설치 (PWA)
-- 앱 아이콘 원본은 `frontend/icons/`
+- 12월 1일~25일에는 앱 안 로고에 산타 모자 자동 표시 (홈 화면 아이콘은 기본으로 고정, 원본은 `frontend/icons/`)
 - 회원 탈퇴: 설정 맨 아래 → "탈퇴" 입력 후 진행
 - 이용약관·개인정보 처리방침: `/terms`, `/privacy` (로그인 화면 아래, 설정 → 정보). 운영자 이름·연락처는 `frontend/src/pages/LegalPage.tsx` 맨 위에서 바꿈
 
