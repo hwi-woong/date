@@ -11,8 +11,8 @@ import { notifyUsers, type PushPayload } from "./push.js";
 
 /** 모든 커플에게 알림을 보내는 날 (월-일). 다른 날을 추가하려면 여기에 한 줄 더하면 됨 */
 const HOLIDAYS: Record<string, { title: string; body: string }> = {
-  "01-01": { title: "새해 복 많이 받으세요 🎉", body: "올해도 둘이 함께 행복한 추억을 만들어보세요" },
-  "12-25": { title: "메리 크리스마스 🎄", body: "둘이 함께한 크리스마스를 추억으로 남겨보세요" },
+  "01-01": { title: "새해 복 많이 받으세요 🎉", body: "올해도 함께해요!" },
+  "12-25": { title: "메리 크리스마스 🎄", body: "오늘도 함께라서 행복해요!" },
 };
 
 const SEND_FROM_HOUR_KST = 9;
